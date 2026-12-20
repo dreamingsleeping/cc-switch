@@ -38,7 +38,7 @@ jobs:
           if ((Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version -ne $version) { throw 'Installer version mismatch' }
           pnpm typecheck
           if ($LASTEXITCODE) { throw 'Typecheck failed' }
-          pnpm test:unit -- tests/components/QoderGatewayPanel.test.tsx src/config/codexProviderPresets.test.ts tests/components/AboutSection.test.tsx tests/lib/whatsNew.test.ts
+          pnpm test:unit tests/components/QoderGatewayPanel.test.tsx src/config/codexProviderPresets.test.ts tests/components/AboutSection.test.tsx tests/lib/whatsNew.test.ts
           if ($LASTEXITCODE) { throw 'Gateway regression tests failed' }
       - name: Restore reviewed gateway build input
         shell: pwsh
@@ -56,13 +56,11 @@ jobs:
         with:
           workspaces: src-tauri
           shared-key: runqu-windows-x64
-      - name: Check update address policy
+      - name: Run backend unit tests
         shell: pwsh
         run: |
-          cargo test --manifest-path src-tauri/Cargo.toml --locked --lib app_update::tests
-          if ($LASTEXITCODE) { throw 'Updater tests failed' }
-          cargo test --manifest-path src-tauri/Cargo.toml --locked --lib portable_release_url_uses_special_edition_tags
-          if ($LASTEXITCODE) { throw 'Manual release link test failed' }
+          cargo test --manifest-path src-tauri/Cargo.toml --locked --lib
+          if ($LASTEXITCODE) { throw 'Backend unit tests failed' }
       - name: Build signed Windows MSI
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -95,5 +93,6 @@ jobs:
         if: github.ref_type == 'tag'
         shell: pwsh
         run: |
-          gh release create "$env:GITHUB_REF_NAME" release/* --repo "$env:GITHUB_REPOSITORY" --verify-tag --title "CC Switch (润趣特别版) $env:GITHUB_REF_NAME" --notes '合入官方更新，保留订阅聚合与润趣定制功能。Windows x64 安装包与自动更新清单。' --latest
+          $assets = @(Get-ChildItem -LiteralPath release -File | ForEach-Object { $_.FullName })
+          gh release create "$env:GITHUB_REF_NAME" @assets --repo "$env:GITHUB_REPOSITORY" --verify-tag --title "CC Switch (润趣特别版) $env:GITHUB_REF_NAME" --notes '合入官方更新，保留订阅聚合与润趣定制功能。Windows x64 安装包与自动更新清单。' --latest
           if ($LASTEXITCODE) { throw 'GitHub release publication failed' }
