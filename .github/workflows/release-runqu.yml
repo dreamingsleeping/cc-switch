@@ -38,7 +38,7 @@ jobs:
           if ((Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version -ne $version) { throw 'Installer version mismatch' }
           pnpm typecheck
           if ($LASTEXITCODE) { throw 'Typecheck failed' }
-          pnpm test:unit -- tests/components/QoderGatewayPanel.test.tsx src/config/codexProviderPresets.test.ts
+          pnpm test:unit -- tests/components/QoderGatewayPanel.test.tsx src/config/codexProviderPresets.test.ts tests/components/AboutSection.test.tsx tests/lib/whatsNew.test.ts
           if ($LASTEXITCODE) { throw 'Gateway regression tests failed' }
       - name: Restore reviewed gateway build input
         shell: pwsh
@@ -61,6 +61,8 @@ jobs:
         run: |
           cargo test --manifest-path src-tauri/Cargo.toml --locked --lib app_update::tests
           if ($LASTEXITCODE) { throw 'Updater tests failed' }
+          cargo test --manifest-path src-tauri/Cargo.toml --locked --lib portable_release_url_uses_special_edition_tags
+          if ($LASTEXITCODE) { throw 'Manual release link test failed' }
       - name: Build signed Windows MSI
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}

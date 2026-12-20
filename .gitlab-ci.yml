@@ -10,18 +10,18 @@ default:
 
 verify_frontend:
   stage: verify
-  image: node:20-bookworm
+  image: docker.1ms.run/library/python:3.13-alpine@sha256:7984cf56ceaddebe4fefeb75d64000b9f45d8b77b11a09b24524da6cdc3af0c8
   script:
-    - corepack enable
-    - corepack prepare pnpm@10.12.3 --activate
+    - apk add --no-cache nodejs npm
+    - npm install --global pnpm@10.12.3
     - pnpm install --frozen-lockfile
     - pnpm typecheck
-    - pnpm test:unit -- tests/components/QoderGatewayPanel.test.tsx src/config/codexProviderPresets.test.ts
+    - pnpm test:unit -- tests/components/QoderGatewayPanel.test.tsx src/config/codexProviderPresets.test.ts tests/components/AboutSection.test.tsx tests/lib/whatsNew.test.ts
     - pnpm build:renderer
 
 mirror_github:
   stage: mirror
-  image: alpine:3.22
+  image: docker.1ms.run/library/python:3.13-alpine@sha256:7984cf56ceaddebe4fefeb75d64000b9f45d8b77b11a09b24524da6cdc3af0c8
   variables:
     GIT_DEPTH: "0"
   before_script:
