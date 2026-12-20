@@ -7,6 +7,10 @@ workflow:
 
 default:
   tags: [nas-sonar]
+  hooks:
+    pre_get_sources_script:
+      - test -n "$RUNQU_GITLAB_HOSTS_LINE"
+      - echo "$RUNQU_GITLAB_HOSTS_LINE" >> /etc/hosts
 
 verify_frontend:
   stage: verify
