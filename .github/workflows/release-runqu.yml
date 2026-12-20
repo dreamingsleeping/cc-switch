@@ -4,6 +4,11 @@ on:
   push:
     tags: ['runqu-v*']
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Existing runqu-v tag to rebuild and publish. Leave empty for artifacts only.'
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -18,8 +23,11 @@ jobs:
     runs-on: windows-2022
     env:
       GH_TOKEN: ${{ github.token }}
+      RUNQU_RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.release_tag }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || github.ref }}
       - uses: actions/setup-node@v6
         with:
           node-version: '20'
@@ -34,8 +42,11 @@ jobs:
         shell: pwsh
         run: |
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "runqu-v$version") { throw 'Release tag does not match package version' }
+          if ($env:RUNQU_RELEASE_TAG -and $env:RUNQU_RELEASE_TAG -ne "runqu-v$version") { throw 'Release tag does not match package version' }
           if ((Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version -ne $version) { throw 'Installer version mismatch' }
+          $source = git rev-parse HEAD
+          if ($LASTEXITCODE) { throw 'Cannot identify checked-out source' }
+          "RUNQU_BUILD_SOURCE_SHA=$source" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           pnpm typecheck
           if ($LASTEXITCODE) { throw 'Typecheck failed' }
           pnpm test:unit tests/components/QoderGatewayPanel.test.tsx src/config/codexProviderPresets.test.ts tests/components/AboutSection.test.tsx tests/lib/whatsNew.test.ts
@@ -57,9 +68,16 @@ jobs:
           workspaces: src-tauri
           shared-key: runqu-windows-x64
       - name: Install upstream test runner
-        uses: taiki-e/install-action@e407f7bafb71fd004bc5c2da3032e5470cbb6ef0
-        with:
-          tool: cargo-nextest@0.9.154
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'cargo-nextest-0.9.154.zip'
+          $destination = Join-Path $env:RUNNER_TEMP 'cargo-nextest-0.9.154'
+          Invoke-WebRequest -Uri 'https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.154/cargo-nextest-0.9.154-x86_64-pc-windows-msvc.zip' -OutFile $archive
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash -ine '5e12f72b603894c6e0a2b2b8c4421e1a3009633ff6ef49be8c85be61f43a9e83') { throw 'Nextest checksum mismatch' }
+          Expand-Archive -LiteralPath $archive -DestinationPath $destination
+          $binary = @(Get-ChildItem -LiteralPath $destination -Recurse -Filter cargo-nextest.exe)
+          if ($binary.Count -ne 1) { throw 'Nextest executable missing' }
+          $binary[0].DirectoryName | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
       - name: Run backend unit tests
         shell: pwsh
         run: |
@@ -89,14 +107,16 @@ jobs:
           [IO.File]::WriteAllText((Join-Path $PWD 'release/latest.json'),($manifest | ConvertTo-Json -Depth 5),[Text.UTF8Encoding]::new($false))
           $hash=(Get-FileHash "release/$name" -Algorithm SHA256).Hash.ToLowerInvariant()
           [IO.File]::WriteAllText((Join-Path $PWD 'release/SHA256SUMS'),"$hash  $name`n",[Text.UTF8Encoding]::new($false))
+          $source = @{version=$version; tag=$env:RUNQU_RELEASE_TAG; source_sha=$env:RUNQU_BUILD_SOURCE_SHA; workflow_sha='${{ github.workflow_sha }}'}
+          [IO.File]::WriteAllText((Join-Path $PWD 'release/source.json'),($source | ConvertTo-Json),[Text.UTF8Encoding]::new($false))
       - uses: actions/upload-artifact@v4
         with:
           name: runqu-windows-x64
           path: release/*
       - name: Publish GitHub release
-        if: github.ref_type == 'tag'
+        if: env.RUNQU_RELEASE_TAG != ''
         shell: pwsh
         run: |
           $assets = @(Get-ChildItem -LiteralPath release -File | ForEach-Object { $_.FullName })
-          gh release create "$env:GITHUB_REF_NAME" @assets --repo "$env:GITHUB_REPOSITORY" --verify-tag --title "CC Switch (润趣特别版) $env:GITHUB_REF_NAME" --notes '合入官方更新，保留订阅聚合与润趣定制功能。Windows x64 安装包与自动更新清单。' --latest
+          gh release create "$env:RUNQU_RELEASE_TAG" @assets --repo "$env:GITHUB_REPOSITORY" --verify-tag --title "CC Switch (润趣特别版) $env:RUNQU_RELEASE_TAG" --notes '合入官方更新，保留订阅聚合与润趣定制功能。Windows x64 安装包与自动更新清单。' --latest
           if ($LASTEXITCODE) { throw 'GitHub release publication failed' }
