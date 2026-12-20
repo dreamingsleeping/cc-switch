@@ -156,7 +156,21 @@ pub fn begin_install() -> Option<InstallGuard> {
     }
 }
 
-pub fn build_updater(app: &AppHandle) -> Result<Updater, String> {
+/// 安装已经下载并通过 minisign 校验的更新包。
+///
+/// Linux RPM 版本需要绕开 `tauri-plugin-updater` 的签名校验回退链：rpm 6 会拒绝
+/// 没有 OpenPGP 签名的官方 RPM，而插件会把 rpm 自身的失败当成提权失败继续重试。
+#[cfg(not(target_os = "windows"))]
+pub fn install_update(update: &Update, bytes: &[u8]) -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    if crate::linux_rpm_update::is_rpm_bundle() {
+        return crate::linux_rpm_update::install_rpm_update(bytes);
+    }
+
+    update.install(bytes).map_err(|e| e.to_string())
+}
+
+fn build_updater(app: &AppHandle) -> Result<Updater, String> {
     let builder = app.updater_builder();
     // Windows 上 updater 以 `msiexec /passive /promptrestart` 安装 MSI。passive 没有模态框、
     // 未指定重启选项时，安装目录里有文件被占用，Windows Installer 会不经确认直接重启系统
@@ -164,10 +178,71 @@ pub fn build_updater(app: &AppHandle) -> Result<Updater, String> {
     // REBOOT=ReallySuppress（即 `/norestart`）。旧版本的 updater 不带这个参数，
     // 由 MSI 模板自身的 REBOOT 属性兜底。
     #[cfg(target_os = "windows")]
-    let builder = builder.installer_arg("REBOOT=ReallySuppress");
+    let builder = {
+        builder.installer_arg("REBOOT=ReallySuppress")
+            .configure_client(|client| client.redirect(updater_http::redirect::Policy::custom(|attempt| {
+                if attempt.previous().len() < 5
+                    && attempt.previous().first().is_some_and(github_update_url)
+                    && github_update_redirect_url(attempt.url())
+                {
+                    attempt.follow()
+                } else {
+                    attempt.error("更新下载重定向不属于指定的 GitHub 发布地址")
+                }
+            })))
+    };
     builder
         .build()
         .map_err(|e| format!("初始化更新器失败: {e}"))
+}
+
+#[cfg(target_os = "windows")]
+fn github_update_url(url: &updater_http::Url) -> bool {
+    url.scheme() == "https" && url.port_or_known_default() == Some(443)
+        && url.username().is_empty() && url.password().is_none()
+        && url.host_str() == Some("github.com")
+        && url.path().starts_with("/dreamingsleeping/cc-switch/releases/")
+}
+
+#[cfg(target_os = "windows")]
+fn github_update_redirect_url(url: &updater_http::Url) -> bool {
+    github_update_url(url) || (url.scheme() == "https"
+        && url.port_or_known_default() == Some(443)
+        && url.username().is_empty() && url.password().is_none()
+        && matches!(url.host_str(), Some("release-assets.githubusercontent.com" | "objects.githubusercontent.com")))
+}
+
+#[cfg(target_os = "windows")]
+fn allowed_update_download(url: &updater_http::Url) -> bool {
+    let github_asset = github_update_url(url)
+        && url.path().starts_with("/dreamingsleeping/cc-switch/releases/download/");
+    let legacy_gitlab = url.scheme() == "https"
+        && url.host_str() == Some("run7station.tailbbc31d.ts.net")
+        && url.port() == Some(24443) && url.username().is_empty() && url.password().is_none()
+        && url.path().starts_with("/api/v4/projects/309/packages/generic/ccswitch-custom/");
+    github_asset || legacy_gitlab
+}
+
+pub async fn check_update(app: &AppHandle) -> Result<Option<Update>, String> {
+    let update = build_updater(app)?.check().await.map_err(|e| format!("检查更新失败: {e}"))?;
+    #[cfg(target_os = "windows")]
+    if let Some(update) = &update {
+        let url = &update.download_url;
+        if !allowed_update_download(url) {
+            return Err("更新包地址不属于润趣特别版的发布仓库".into());
+        }
+    }
+    Ok(update)
+}
+
+#[tauri::command]
+pub async fn check_private_app_update(app: AppHandle) -> Result<Option<ReadyUpdate>, String> {
+    let result = tokio::time::timeout(Duration::from_secs(30), check_update(&app))
+        .await.map_err(|_| "检查更新超时")??;
+    Ok(result.map(|update| ReadyUpdate {
+        version: update.version,
+        notes: update.body,
+    }))
 }
 
 struct DownloadingFlag;
@@ -186,10 +261,7 @@ pub async fn download_latest(app: &AppHandle) -> Result<Option<ReadyUpdate>, Str
     }
     let _flag = DownloadingFlag;
 
-    let Some(update) = build_updater(app)?
-        .check()
-        .await
-        .map_err(|e| format!("检查更新失败: {e}"))?
+    let Some(update) = check_update(app).await?
     else {
         // 已是最新（或缓存的版本被撤回了）：缓存的包不能再装。
         discard_pending(app);
@@ -246,6 +318,31 @@ pub fn spawn_background_loop(app: AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn updates_accept_own_github_assets_and_legacy_gitlab_only() {
+        for url in [
+            "https://github.com/dreamingsleeping/cc-switch/releases/download/runqu-v4.0.70/installer.msi",
+            "https://run7station.tailbbc31d.ts.net:24443/api/v4/projects/309/packages/generic/ccswitch-custom/4.0.70/installer.msi",
+        ] {
+            assert!(allowed_update_download(&url.parse().unwrap()), "{url}");
+        }
+        for url in [
+            "http://github.com/dreamingsleeping/cc-switch/releases/download/v1/a.msi",
+            "https://github.com/other/cc-switch/releases/download/v1/a.msi",
+            "https://github.com:444/dreamingsleeping/cc-switch/releases/download/v1/a.msi",
+            "https://user@github.com/dreamingsleeping/cc-switch/releases/download/v1/a.msi",
+            "https://github.com.evil.example/dreamingsleeping/cc-switch/releases/download/v1/a.msi",
+            "https://release-assets.githubusercontent.com/a.msi",
+            "https://github.com/dreamingsleeping/cc-switch/releases/latest",
+        ] {
+            assert!(!allowed_update_download(&url.parse().unwrap()), "{url}");
+        }
+        assert!(github_update_redirect_url(&"https://release-assets.githubusercontent.com/asset.msi?signature=fixture".parse().unwrap()));
+        assert!(!github_update_redirect_url(&"https://example.com/asset.msi".parse().unwrap()));
+        assert!(!github_update_redirect_url(&"http://release-assets.githubusercontent.com/asset.msi".parse().unwrap()));
+    }
 
     #[test]
     fn only_one_install_runs_at_a_time_and_failure_releases_it() {

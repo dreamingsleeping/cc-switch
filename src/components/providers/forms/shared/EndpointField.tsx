@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import type { ReactNode } from "react";
 import { FormLabel } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -21,6 +22,7 @@ interface EndpointFieldProps {
   showManageButton?: boolean;
   onManageClick?: () => void;
   manageButtonLabel?: string;
+  labelAction?: ReactNode;
 }
 
 export function EndpointField({
@@ -36,6 +38,7 @@ export function EndpointField({
   showManageButton = true,
   onManageClick,
   manageButtonLabel,
+  labelAction,
 }: EndpointFieldProps) {
   const { t } = useTranslation();
 
@@ -57,6 +60,8 @@ export function EndpointField({
             <HelpTip title={label}>{help.replace(/^💡\s*/u, "")}</HelpTip>
           ) : null}
         </div>
+        <div className="flex items-center gap-2">
+        {labelAction}
         {showManageButton && onManageClick ? (
           <button
             type="button"
@@ -67,6 +72,7 @@ export function EndpointField({
             {manageButtonLabel || defaultManageLabel}
           </button>
         ) : null}
+        </div>
       </div>
       <Input
         id={id}

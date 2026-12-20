@@ -22,6 +22,7 @@ import {
   type ZoomLevel,
 } from "@/lib/interfacePrefs";
 import { TerminalSelect } from "@/components/settings/TerminalSettings";
+import { QoderGatewayPanel } from "@/components/settings/QoderGatewayPanel";
 import {
   SettingsBlock,
   SettingsCard,
@@ -363,6 +364,8 @@ export function GeneralSection({
           />
         </SettingsCard>
       </SettingsBlock>
+
+      <QoderGatewayPanel />
     </>
   );
 }

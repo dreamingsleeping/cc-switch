@@ -809,6 +809,8 @@ pub enum StackMiss {
     Removed,
     /// 这家已经从 CC Switch 删除。
     Deleted,
+    /// Antigravity：仍在名单里，但这家现在只能直连。
+    CannotRoute,
     /// Antigravity：这家的协议和默认那家不同（换了默认那家之后不再发布），请求体对不上。
     WireProtocol,
 }
@@ -828,6 +830,9 @@ impl StackMiss {
             ),
             Self::Deleted => format!(
                 "聚合的模型 {model} 对应的供应商已删除，请在模型列表里重新选择 (The provider of aggregated model {model} was deleted; pick a model from the model list again)"
+            ),
+            Self::CannotRoute => format!(
+                "聚合的模型 {model} 对应的供应商现在只能直连，请在模型列表里重新选择 (The provider of aggregated model {model} now requires a direct connection. Pick another model from the list.)"
             ),
             Self::WireProtocol => format!(
                 "聚合的模型 {model} 所在供应商的协议和默认供应商不同，现在不可用，请在模型列表里重新选择 (The provider of aggregated model {model} speaks a different protocol from the default provider; pick a model from the model list again)"
@@ -874,6 +879,10 @@ pub fn resolve(
         return Ok(Resolved::Miss(StackMiss::Removed));
     }
     if *app == AppType::Agy {
+        // 已有会话仍可能携带这家改成只能直连之前发布的 id。
+        if !crate::services::provider::agy_direct::can_route(&provider) {
+            return Ok(Resolved::Miss(StackMiss::CannotRoute));
+        }
         let route = state::mode_state(store, app.as_str())?.proxy_route;
         let protocol = crate::live::project::agy::row_wire_protocol(&provider.settings_config);
         if route_protocol(db, app, route.as_deref())?.is_some_and(|route| route != protocol) {
@@ -1607,6 +1616,37 @@ mod tests {
     }
 
     #[test]
+    fn qoder_sdk_member_uses_the_stack_prefix_and_restores_the_original_model_id() {
+        let mut qoder = provider(
+            "qoder-sdk",
+            "Qoder Official SDK（订阅）",
+            Some("qoder"),
+            json!({}),
+        );
+        let model = "qoder-cn-7d963f65d1ede1bd9416a5f55575efe0";
+        qoder.settings_config = json!({
+            "auth": { "OPENAI_API_KEY": "local-gateway-key" },
+            "config": format!(
+                "model_provider = \"custom\"\nmodel = \"{model}\"\n\n[model_providers.custom]\nname = \"qoder_sdk\"\nbase_url = \"http://127.0.0.1:8090/v1\"\nwire_api = \"responses\"\nrequires_openai_auth = true"
+            ),
+            "modelCatalog": {
+                "models": [{ "model": model, "displayName": "Qoder · 国内 / DeepSeek-Flash" }]
+            },
+        });
+
+        let id = format!("ccs-qoder-sdk/{model}");
+        assert_eq!(codex_model_ids("qoder-sdk", &qoder), vec![id.clone()]);
+        assert_eq!(
+            decode(&AppType::Codex, &id),
+            Decoded::Stack {
+                key: "qoder-sdk",
+                model,
+                one_m: false
+            }
+        );
+    }
+
+    #[test]
     fn plain_models_do_not_read_any_state() {
         let fx = fixture();
         // 状态文件坏了也不影响普通请求：不带保留前缀时根本不读。
@@ -2104,6 +2144,28 @@ mod tests {
                 resolve_in(&fx, AppType::Agy, "gemini-4-argon"),
                 Resolved::Plain
             ));
+        }
+
+        #[test]
+        fn an_old_aggregated_id_cannot_route_a_direct_only_member() {
+            let fx = fixture();
+            let app = AppType::Agy;
+            let model = "ccs-rc--gemini-3.5-flash@effort-high";
+            let mut row = fx.db.get_provider_by_id("rc", &app).unwrap().unwrap();
+            assert_eq!(hit(resolve_in(&fx, AppType::Agy, model)).0, "rc");
+
+            row.settings_config["gateway"]["caCertPath"] = json!("/fixture/ca.pem");
+            fx.db.save_provider(&app, &row).unwrap();
+            assert!(agy_models("rc", &row, Some("genai")).is_empty());
+            assert_eq!(
+                miss(resolve_in(&fx, AppType::Agy, model)),
+                StackMiss::CannotRoute
+            );
+
+            // 仍可路由时，旧会话里的模型名按原样交给上游判定。
+            row.settings_config["gateway"] = json!({"wireProtocol": "genai"});
+            fx.db.save_provider(&app, &row).unwrap();
+            assert_eq!(hit(resolve_in(&fx, AppType::Agy, model)).0, "rc");
         }
 
         #[test]

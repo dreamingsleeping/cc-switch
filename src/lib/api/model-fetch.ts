@@ -10,6 +10,12 @@ const GENESIS_CHAT_MODELS_URL = `${GENESIS_ORIGIN}/v1/models?type=chat`;
 
 export interface FetchedModel {
   id: string;
+  displayName?: string;
+  qoderCatalogMetadata?: {
+    contextWindow?: number;
+    reasoningEfforts?: string[];
+    defaultReasoningLevel?: string;
+  };
   ownedBy: string | null;
   billing?: { auto_discount?: number };
   /** Marker for the Copilot virtual Auto entry; it is not an upstream model. */

@@ -26,6 +26,33 @@ describe("codexProviderPresets managed OAuth snapshots", () => {
     ).toContain("requires_openai_auth = true");
   });
 
+  it("exposes the local Qoder dual-region SDK gateway as an aggregation member", () => {
+    const preset = codexProviderPresets.find(
+      (item) => item.name === "Qoder Official SDK（国内订阅）",
+    );
+
+    expect(preset).toMatchObject({
+      category: "local",
+      apiFormat: "openai_responses",
+      icon: "qoder",
+    });
+    expect(preset?.config).toContain(
+      'base_url = "http://127.0.0.1:8090/accounts/cn-a/v1"',
+    );
+    expect(preset?.config).toContain('wire_api = "responses"');
+    expect(preset?.config).toContain(
+      'model = "qoder-cn-7d963f65d1ede1bd9416a5f55575efe0"',
+    );
+    expect(preset?.modelCatalog?.[0]).toMatchObject({
+      model: "qoder-cn-7d963f65d1ede1bd9416a5f55575efe0",
+      displayName: "Qoder · 国内 / DeepSeek-Flash",
+      contextWindow: 1000000,
+      reasoningLevels: ["none", "low", "high", "max"],
+      defaultReasoningLevel: "high",
+    });
+    expect(JSON.stringify(preset)).not.toContain("qoder-auto");
+  });
+
   it("exposes GitHub Copilot as a keyless Codex provider", () => {
     const preset = codexProviderPresets.find(
       (item) => item.providerType === "github_copilot",

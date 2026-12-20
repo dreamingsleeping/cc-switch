@@ -197,6 +197,8 @@ pub async fn get_xai_oauth_models(
         .data
         .into_iter()
         .map(|model| FetchedModel {
+            qoder_catalog_metadata: None,
+            display_name: None,
             id: model.id,
             owned_by: model.owned_by,
         })

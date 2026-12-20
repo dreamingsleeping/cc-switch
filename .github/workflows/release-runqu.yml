@@ -1,0 +1,97 @@
+name: Runqu Windows release
+
+on:
+  push:
+    tags: ['runqu-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: runqu-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    if: github.repository == 'dreamingsleeping/cc-switch'
+    runs-on: windows-2022
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '20'
+      - name: Prepare pinned frontend tools
+        shell: pwsh
+        run: |
+          corepack enable
+          corepack prepare pnpm@10.12.3 --activate
+          pnpm install --frozen-lockfile
+          if ($LASTEXITCODE) { throw 'Frontend dependency installation failed' }
+      - name: Validate version and frontend
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "runqu-v$version") { throw 'Release tag does not match package version' }
+          if ((Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version -ne $version) { throw 'Installer version mismatch' }
+          pnpm typecheck
+          if ($LASTEXITCODE) { throw 'Typecheck failed' }
+          pnpm test:unit -- tests/components/QoderGatewayPanel.test.tsx src/config/codexProviderPresets.test.ts
+          if ($LASTEXITCODE) { throw 'Gateway regression tests failed' }
+      - name: Restore reviewed gateway build input
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path .runqu-input -Force | Out-Null
+          gh release download runqu-build-inputs-4.0.69 --repo "$env:GITHUB_REPOSITORY" --pattern qoder-sidecar.zip --dir .runqu-input
+          if ($LASTEXITCODE) { throw 'Gateway build input download failed' }
+          & ./scripts/stage-qoder-sidecar.ps1 -Archive .runqu-input/qoder-sidecar.zip -ArchiveSha256 20b0d2ad5c1405cfbd7d356b2f6efe11d039509ae44574eb5b8a76e7e7db6c41
+      - name: Install pinned Rust toolchain
+        shell: pwsh
+        run: |
+          rustup show
+          if ($LASTEXITCODE) { throw 'Pinned Rust toolchain unavailable' }
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          shared-key: runqu-windows-x64
+      - name: Check update address policy
+        shell: pwsh
+        run: |
+          cargo test --manifest-path src-tauri/Cargo.toml --locked --lib app_update::tests
+          if ($LASTEXITCODE) { throw 'Updater tests failed' }
+      - name: Build signed Windows MSI
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        shell: pwsh
+        run: |
+          if (-not $env:TAURI_SIGNING_PRIVATE_KEY) { throw 'Updater signing key is missing' }
+          pnpm tauri build --bundles msi
+          if ($LASTEXITCODE) { throw 'Signed MSI build failed' }
+      - name: Generate GitHub update manifest
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $package = @(Get-ChildItem src-tauri/target/release/bundle/msi -Filter *.msi)
+          if ($package.Count -ne 1) { throw 'Expected exactly one MSI package' }
+          $name = "CC-Switch_${version}_x64_en-US.msi"
+          New-Item -ItemType Directory -Path release -Force | Out-Null
+          Copy-Item $package[0].FullName "release/$name"
+          Copy-Item ($package[0].FullName + '.sig') "release/$name.sig"
+          $signature = (Get-Content "release/$name.sig" -Raw).Trim()
+          $manifest = @{ version=$version; notes="CC Switch (润趣特别版) $version"; pub_date=[DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ'); platforms=@{ 'windows-x86_64'=@{signature=$signature;url="https://github.com/$env:GITHUB_REPOSITORY/releases/download/runqu-v$version/$name"} } }
+          [IO.File]::WriteAllText((Join-Path $PWD 'release/latest.json'),($manifest | ConvertTo-Json -Depth 5),[Text.UTF8Encoding]::new($false))
+          $hash=(Get-FileHash "release/$name" -Algorithm SHA256).Hash.ToLowerInvariant()
+          [IO.File]::WriteAllText((Join-Path $PWD 'release/SHA256SUMS'),"$hash  $name`n",[Text.UTF8Encoding]::new($false))
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runqu-windows-x64
+          path: release/*
+      - name: Publish GitHub release
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          gh release create "$env:GITHUB_REF_NAME" release/* --repo "$env:GITHUB_REPOSITORY" --verify-tag --title "CC Switch (润趣特别版) $env:GITHUB_REF_NAME" --notes '合入官方更新，保留订阅聚合与润趣定制功能。Windows x64 安装包与自动更新清单。' --latest
+          if ($LASTEXITCODE) { throw 'GitHub release publication failed' }

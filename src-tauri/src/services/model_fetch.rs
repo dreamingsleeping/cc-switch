@@ -15,7 +15,19 @@ use std::time::Duration;
 #[serde(rename_all = "camelCase")]
 pub struct FetchedModel {
     pub id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub qoder_catalog_metadata: Option<QoderCatalogMetadata>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub display_name: Option<String>,
     pub owned_by: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct QoderCatalogMetadata {
+    context_window: Option<u32>,
+    reasoning_efforts: Option<Vec<String>>,
+    default_reasoning_level: Option<String>,
 }
 
 /// 模型列表响应的兼容格式。
@@ -35,6 +47,8 @@ struct ModelsResponse {
 #[derive(Debug, Deserialize)]
 struct ModelEntry {
     id: String,
+    qoder_catalog_metadata: Option<serde_json::Value>,
+    display_name: Option<serde_json::Value>,
     owned_by: Option<String>,
     /// new-api 系中转站给每个模型标的接口类型，主类型排第一位，如
     /// `["image-generation", "gemini", "openai"]`。收成 `Value`：形状对不上时
@@ -70,6 +84,9 @@ fn data_models(data: Vec<ModelEntry>, include_non_chat_models: bool) -> Vec<Fetc
         .filter(|m| include_non_chat_models || !is_non_chat_model(m))
         .map(|m| FetchedModel {
             id: m.id,
+            qoder_catalog_metadata: m.qoder_catalog_metadata.and_then(|value| serde_json::from_value(value).ok()),
+            display_name: m.display_name.as_ref().and_then(|value| value.as_str())
+                .map(str::trim).filter(|name| !name.is_empty()).map(str::to_owned),
             owned_by: m.owned_by,
         })
         .collect()
@@ -113,7 +130,7 @@ fn models_from_response(
     } else {
         catalog_model_ids(resp.models, api_format == Some("google-generative-ai"))
             .into_iter()
-            .map(|id| FetchedModel { id, owned_by: None })
+            .map(|id| FetchedModel { id, display_name: None, owned_by: None, qoder_catalog_metadata: None })
             .collect()
     };
     models.sort_by(|a, b| a.id.cmp(&b.id));

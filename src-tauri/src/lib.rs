@@ -40,6 +40,8 @@ mod linux_fix;
 #[cfg(target_os = "linux")]
 mod linux_rendering;
 #[cfg(target_os = "linux")]
+mod linux_rpm_update;
+#[cfg(target_os = "linux")]
 mod linux_window_geometry;
 pub mod live;
 #[cfg(target_os = "macos")]
@@ -60,6 +62,7 @@ mod provider_kind;
 mod proxy;
 mod qoder_accounts;
 pub mod qoder_config;
+mod qoder_gateway;
 pub mod qoder_models;
 mod services;
 mod session_manager;
@@ -1331,6 +1334,15 @@ pub fn run() {
             app.manage(app_state);
             app.manage(services::kimi_oauth::KimiOAuthManager::default());
             app.manage(commands::QoderAuthState::default());
+            {
+                let gateway = qoder_gateway::QoderGateway::new(app.handle().clone());
+                app.manage(gateway.clone());
+                tauri::async_runtime::spawn(async move {
+                    if let Err(error) = gateway.start().await {
+                        log::warn!("[QoderGateway] 自动启动未完成: {error}");
+                    }
+                });
+            }
 
             // 初始化 SkillService
             let skill_service = SkillService::new();
@@ -1677,6 +1689,14 @@ pub fn run() {
             commands::read_live_provider_settings,
             commands::get_settings,
             commands::save_settings,
+            qoder_gateway::get_qoder_gateway_status,
+            qoder_gateway::start_qoder_gateway,
+            qoder_gateway::stop_qoder_gateway,
+            qoder_gateway::restart_qoder_gateway,
+            qoder_gateway::copy_qoder_gateway_key_to_clipboard,
+            qoder_gateway::get_qoder_gateway_local_key,
+            qoder_gateway::get_qoder_gateway_queue_status,
+            qoder_gateway::add_qoder_gateway_account,
             commands::has_codex_unify_history_backup,
             commands::codex_forces_multi_agent_v2,
             commands::get_codex_session_compression,
@@ -1696,6 +1716,7 @@ pub fn run() {
             commands::get_auto_update_status,
             commands::download_app_update,
             commands::check_app_update_available,
+            app_update::check_private_app_update,
             commands::check_for_updates,
             commands::open_portable_update_download,
             commands::is_portable_mode,
@@ -2176,6 +2197,7 @@ pub fn run() {
 /// 把接上代理的客户端都指回直连（模式和代理路由保留，下次启动再接上），再停止代理。
 /// 客户端不能一直指着代理：开机自启默认关闭，CC Switch 一关客户端就连不上了。
 pub async fn cleanup_before_exit(app_handle: &tauri::AppHandle) {
+    qoder_gateway::stop_before_exit(app_handle).await;
     // 「添加账号」登到一半就退出：写回被临时清空的 agy 登录
     if let Some(agy) = app_handle.try_state::<commands::AgyAccountState>() {
         agy.0.abandon_pending_logins().await;
