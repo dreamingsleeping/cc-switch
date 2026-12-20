@@ -78,7 +78,7 @@ jobs:
         shell: pwsh
         run: |
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          $package = @(Get-ChildItem src-tauri/target/release/bundle/msi -Filter *.msi)
+          $package = @(Get-ChildItem src-tauri/target/release/bundle/msi -Filter "*_${version}_x64_en-US.msi")
           if ($package.Count -ne 1) { throw 'Expected exactly one MSI package' }
           $name = "CC-Switch_${version}_x64_en-US.msi"
           New-Item -ItemType Directory -Path release -Force | Out-Null
