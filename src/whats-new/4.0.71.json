@@ -1,5 +1,5 @@
 {
-  "version": "4.0.70",
+  "version": "4.0.71",
   "items": [
     {"type": "new", "zh": "合入官方 4.0.59 及后续修复，保留润趣订阅聚合", "zh-TW": "合入官方 4.0.59 及後續修復，保留潤趣訂閱聚合", "en": "Merge upstream 4.0.59 and later fixes while preserving Runqu subscription integration", "ja": "公式 4.0.59 と以降の修正を統合し、潤趣の機能を維持"},
     {"type": "fix", "zh": "更新源迁移至 GitHub Releases，继续验证原更新签名", "zh-TW": "更新來源移至 GitHub Releases，繼續驗證原更新簽章", "en": "Move updates to Runqu GitHub Releases with the existing update signing key", "ja": "更新先を GitHub Releases に移行し、従来の署名を検証"}

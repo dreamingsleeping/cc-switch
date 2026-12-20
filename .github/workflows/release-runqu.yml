@@ -56,10 +56,14 @@ jobs:
         with:
           workspaces: src-tauri
           shared-key: runqu-windows-x64
+      - name: Install upstream test runner
+        uses: taiki-e/install-action@e407f7bafb71fd004bc5c2da3032e5470cbb6ef0
+        with:
+          tool: cargo-nextest@0.9.154
       - name: Run backend unit tests
         shell: pwsh
         run: |
-          cargo test --manifest-path src-tauri/Cargo.toml --locked --lib
+          cargo nextest run --manifest-path src-tauri/Cargo.toml --locked --profile ci --lib
           if ($LASTEXITCODE) { throw 'Backend unit tests failed' }
       - name: Build signed Windows MSI
         env:

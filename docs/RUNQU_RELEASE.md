@@ -6,7 +6,7 @@ GitHub 仓库为 https://github.com/dreamingsleeping/cc-switch 。上游为 http
 
 ## 构建输入
 
-当前桌面源码版本为 4.0.70。Gateway 运行组件固定复用已经打包发布的 4.0.69 资源，SHA256 为 `20b0d2ad5c1405cfbd7d356b2f6efe11d039509ae44574eb5b8a76e7e7db6c41`。它作为私有草稿 Release `runqu-build-inputs-4.0.69` 的构建输入保存，由同仓库的 Actions 令牌下载。草稿不能发布，也不能删除。
+当前桌面源码版本为 4.0.71。Gateway 运行组件固定复用已经打包发布的 4.0.69 资源，SHA256 为 `20b0d2ad5c1405cfbd7d356b2f6efe11d039509ae44574eb5b8a76e7e7db6c41`。它作为私有草稿 Release `runqu-build-inputs-4.0.69` 的构建输入保存，由同仓库的 Actions 令牌下载。草稿不能发布，也不能删除。
 
 这份运行组件包含固定版本的 Node、Bun、双区 SDK、Worker 和 Gateway 脚本。它们不进入 Git 源码。首次流水线只从源码重新构建桌面前后端，Gateway 沿用这份固定资源。以后修改 Gateway 或升级 SDK 时，需要重新生成、检查并更新构建输入及摘要，不能仅修改桌面版本号。
 
@@ -24,7 +24,7 @@ GitHub 仓库为 https://github.com/dreamingsleeping/cc-switch 。上游为 http
 
 ## 更新通道迁移
 
-4.0.70 起使用 https://github.com/dreamingsleeping/cc-switch/releases/latest/download/latest.json 。下载只接受本仓库的 Release 安装包及 GitHub 官方资产域名的 HTTPS 重定向，签名继续由 Tauri 更新器验证。
+4.0.71 起正式使用 https://github.com/dreamingsleeping/cc-switch/releases/latest/download/latest.json 。下载只接受本仓库的 Release 安装包及 GitHub 官方资产域名的 HTTPS 重定向，签名继续由 Tauri 更新器验证。
 
 已经安装的 4.0.69 只认识旧 GitLab 下载地址。过渡版必须同时发布到旧通道，且旧清单仍指向旧通道里的同一个签名 MSI。用户手动完成一次正常更新后，后续版本才能通过 GitHub 更新。不要把旧清单直接指向 GitHub，这会被旧版本的地址检查拒绝。
 
