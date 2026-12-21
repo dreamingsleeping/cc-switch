@@ -304,6 +304,7 @@ pub async fn handle_non_streaming(
                     &ctx.request_model,
                     status.as_u16(),
                     false,
+                    super::usage::qoder::QoderUsage::from_response(&json_value),
                 );
             } else {
                 let model = json_value
@@ -322,6 +323,7 @@ pub async fn handle_non_streaming(
                     &ctx.request_model,
                     status.as_u16(),
                     false,
+                    super::usage::qoder::QoderUsage::from_response(&json_value),
                 );
                 log::debug!(
                     "[{}] 未能解析 usage 信息，跳过记录",
@@ -343,6 +345,7 @@ pub async fn handle_non_streaming(
                 &ctx.request_model,
                 status.as_u16(),
                 false,
+                None,
             );
         }
     } else {
@@ -781,6 +784,10 @@ pub(crate) fn create_usage_collector(
         parser_config.stream_event_filter,
         move |events, first_token_ms| {
             let fast = super::usage::codex_pricing::stream_fast(&events, requested_fast);
+            let qoder_usage = events
+                .iter()
+                .rev()
+                .find_map(super::usage::qoder::QoderUsage::from_response);
             if let Some(usage) = stream_parser(&events) {
                 let model = model_extractor(&events, &fallback_model);
                 let latency_ms = start_time.elapsed().as_millis() as u64;
@@ -811,6 +818,7 @@ pub(crate) fn create_usage_collector(
                         status_code,
                         Some(session_id),
                         usage_request_id,
+                        qoder_usage,
                     )
                     .await;
                 });
@@ -843,6 +851,7 @@ pub(crate) fn create_usage_collector(
                         status_code,
                         Some(session_id),
                         usage_request_id,
+                        qoder_usage,
                     )
                     .await;
                 });
@@ -863,6 +872,7 @@ fn spawn_log_usage(
     request_model: &str,
     status_code: u16,
     is_streaming: bool,
+    qoder_usage: Option<super::usage::qoder::QoderUsage>,
 ) {
     // Check enable_logging before spawning the log task
     if let Ok(config) = state.config.try_read() {
@@ -905,6 +915,7 @@ fn spawn_log_usage(
             status_code,
             Some(session_id),
             usage_request_id,
+            qoder_usage,
         )
         .await;
     });
@@ -942,6 +953,7 @@ async fn log_usage_internal(
     status_code: u16,
     session_id: Option<String>,
     request_id: Option<String>,
+    qoder_usage: Option<super::usage::qoder::QoderUsage>,
 ) {
     use super::usage::logger::UsageLogger;
 
@@ -981,7 +993,8 @@ async fn log_usage_internal(
     let write = tokio::task::spawn_blocking(move || {
         let logger = UsageLogger::new(&db)
             .with_reasoning_effort(reasoning_effort.as_deref())
-            .with_fast(fast);
+            .with_fast(fast)
+            .with_qoder_usage(qoder_usage.as_ref());
         let pricing_model_source = logger.resolve_pricing_model_source(&app_type);
         let pricing_model = if pricing_model_source == PRICING_SOURCE_REQUEST {
             outbound_model
@@ -1675,6 +1688,7 @@ mod tests {
                 None,
                 index == 1,
                 200,
+                None,
                 None,
                 None,
             )
@@ -2376,6 +2390,7 @@ mod tests {
             200,
             None,
             None,
+            None,
         )
         .await;
 
@@ -2431,6 +2446,7 @@ mod tests {
                 200,
                 Some("session".into()),
                 id.map(str::to_string),
+                None,
             )
             .await;
         }
@@ -2494,6 +2510,7 @@ mod tests {
             None,
             false,
             200,
+            None,
             None,
             None,
         )
@@ -2594,6 +2611,7 @@ mod tests {
                 None,
                 false,
                 200,
+                None,
                 None,
                 None,
             )
@@ -2904,6 +2922,59 @@ mod tests {
         assert_eq!(usage.model.as_deref(), Some("grok-4.5-build-free"));
         assert_eq!(usage.input_tokens, 100);
         assert_eq!(usage.output_tokens, 25);
+    }
+
+    #[tokio::test]
+    async fn qoder_proxy_persists_credits_for_json_and_sse_even_when_tokens_are_missing() {
+        use crate::{app_config::AppType, mode::stack::StackTarget, provider::Provider};
+        use crate::proxy::handler_config::CODEX_PARSER_CONFIG;
+        use http_body_util::BodyExt;
+        use serde_json::json;
+        for stream in [false, true] {
+            for measured in [false, true] {
+                let db = Arc::new(Database::memory().unwrap());
+                let state = build_state(db.clone());
+                state.config.write().await.enable_logging = true;
+                let model = "qoder-cn-fixture";
+                let request = json!({"model":model,"stream":stream});
+                let ctx = RequestContext::new(&state, &request, &HeaderMap::new(), AppType::Codex,
+                    "Codex", "codex", Some(StackTarget {
+                        provider: Provider::with_id("qoder".into(), "Qoder".into(), json!({}), None),
+                        upstream_model: model.into(), original_model: model.into(),
+                    })).await.unwrap();
+                let mut response = json!({"id":"qoder-response", "model":model, "status":"completed",
+                    "qoder_usage":{"source":"qoder_sdk", "token_status":if measured {"PRESENT"} else {"ZERO_UNVERIFIED"}, "credits":2.5}});
+                if measured {
+                    response["usage"] = json!({"input_tokens":1000,"output_tokens":20,"input_tokens_details":{"cached_tokens":800}});
+                    response["qoder_usage"]["input_tokens"] = json!(1000);
+                    response["qoder_usage"]["output_tokens"] = json!(20);
+                    response["qoder_usage"]["cache_read_input_tokens"] = json!(800);
+                }
+                let mut headers = HeaderMap::new();
+                if stream {
+                    let event = json!({"type":"response.completed","response":response});
+                    headers.insert("content-type", "text/event-stream".parse().unwrap());
+                    let upstream = ProxyResponse::buffered(http::StatusCode::OK, headers,
+                        Bytes::from(format!("event: response.completed\ndata: {event}\n\n")));
+                    let result = handle_streaming(upstream, &ctx, &state, &CODEX_PARSER_CONFIG, None).await;
+                    result.into_body().collect().await.unwrap();
+                } else {
+                    headers.insert("content-type", "application/json".parse().unwrap());
+                    let upstream = ProxyResponse::buffered(http::StatusCode::OK, headers, Bytes::from(response.to_string()));
+                    handle_non_streaming(upstream, &ctx, &state, &CODEX_PARSER_CONFIG, None).await.unwrap();
+                }
+                let id = tokio::time::timeout(std::time::Duration::from_secs(5), async {
+                    loop {
+                        let result: Result<String, _> = db.conn.lock().unwrap().query_row("SELECT request_id FROM proxy_request_logs", [], |row| row.get(0));
+                        if let Ok(id) = result { break id; }
+                        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+                    }
+                }).await.unwrap();
+                let detail = db.get_request_detail(&id).unwrap().unwrap();
+                assert_eq!(detail.qoder_usage.unwrap().credits, Some(2.5));
+                assert_eq!(detail.fresh_input_tokens, if measured {200} else {0});
+            }
+        }
     }
 
     #[tokio::test]

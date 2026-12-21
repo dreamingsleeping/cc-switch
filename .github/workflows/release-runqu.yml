@@ -49,15 +49,33 @@ jobs:
           "RUNQU_BUILD_SOURCE_SHA=$source" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           pnpm typecheck
           if ($LASTEXITCODE) { throw 'Typecheck failed' }
-          pnpm test:unit tests/components/QoderGatewayPanel.test.tsx src/config/codexProviderPresets.test.ts tests/components/AboutSection.test.tsx tests/lib/whatsNew.test.ts
+          pnpm test:unit tests/components/QoderGatewayPanel.test.tsx src/config/codexProviderPresets.test.ts tests/components/AboutSection.test.tsx tests/lib/whatsNew.test.ts tests/components/QoderRequestUsage.test.tsx
           if ($LASTEXITCODE) { throw 'Gateway regression tests failed' }
       - name: Restore reviewed gateway build input
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path .runqu-input -Force | Out-Null
-          gh release download runqu-build-inputs-4.0.69 --repo "$env:GITHUB_REPOSITORY" --pattern qoder-sidecar.zip --dir .runqu-input
+          gh release download runqu-build-inputs-4.0.72 --repo "$env:GITHUB_REPOSITORY" --pattern qoder-sidecar.zip --dir .runqu-input
           if ($LASTEXITCODE) { throw 'Gateway build input download failed' }
-          & ./scripts/stage-qoder-sidecar.ps1 -Archive .runqu-input/qoder-sidecar.zip -ArchiveSha256 20b0d2ad5c1405cfbd7d356b2f6efe11d039509ae44574eb5b8a76e7e7db6c41
+          & ./scripts/stage-qoder-sidecar.ps1 -Archive .runqu-input/qoder-sidecar.zip -ArchiveSha256 504e5dbbf4ccb6323764814fac26d59962172e575f1f486bd0733abe98c8e2bf
+      - name: Verify SDK usage projection without authentication
+        shell: pwsh
+        run: |
+          $probe = Join-Path $PWD '.runqu-input/usage-probe'
+          New-Item -ItemType Directory -Path $probe -Force | Out-Null
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [IO.Compression.ZipFile]::OpenRead((Join-Path $PWD '.runqu-input/qoder-sidecar.zip'))
+          try {
+            foreach ($name in @('model_integration_regional_usage.mjs','model_integration_regional_usage.test.mjs','model_integration_regional_stream.mjs','worker_token_policy.mjs')) {
+              $entry = $zip.GetEntry("scripts/$name")
+              if ($null -eq $entry) { throw 'SDK usage source missing from reviewed input' }
+              $reader = [IO.StreamReader]::new($entry.Open(), [Text.Encoding]::UTF8)
+              try { [IO.File]::WriteAllText((Join-Path $probe $name), $reader.ReadToEnd(), [Text.UTF8Encoding]::new($false)) }
+              finally { $reader.Dispose() }
+            }
+          } finally { $zip.Dispose() }
+          node --test "$probe/model_integration_regional_usage.test.mjs"
+          if ($LASTEXITCODE) { throw 'SDK usage projection tests failed' }
       - name: Install pinned Rust toolchain
         shell: pwsh
         run: |

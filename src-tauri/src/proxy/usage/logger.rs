@@ -110,6 +110,7 @@ pub struct UsageLogger<'a> {
     db: &'a Database,
     reasoning_effort: Option<&'a str>,
     fast: bool,
+    qoder_usage: Option<&'a super::qoder::QoderUsage>,
 }
 
 impl<'a> UsageLogger<'a> {
@@ -118,6 +119,7 @@ impl<'a> UsageLogger<'a> {
             db,
             reasoning_effort: None,
             fast: false,
+            qoder_usage: None,
         }
     }
 
@@ -129,6 +131,11 @@ impl<'a> UsageLogger<'a> {
     /// 请求按 Codex Fast 档计费（上游回报或客户端请求的 service_tier）
     pub fn with_fast(mut self, fast: bool) -> Self {
         self.fast = fast;
+        self
+    }
+
+    pub(crate) fn with_qoder_usage(mut self, usage: Option<&'a super::qoder::QoderUsage>) -> Self {
+        self.qoder_usage = usage;
         self
     }
 
@@ -212,8 +219,8 @@ impl<'a> UsageLogger<'a> {
                 input_cost_usd, output_cost_usd, cache_read_cost_usd, cache_creation_cost_usd, total_cost_usd,
                 latency_ms, first_token_ms, status_code, error_message, session_id,
                 provider_type, is_streaming, cost_multiplier, created_at, reasoning_effort,
-                pricing_tier
-            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27)"
+                pricing_tier, qoder_usage
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28)"
         );
         let affected_rows = conn
             .execute(
@@ -246,6 +253,8 @@ impl<'a> UsageLogger<'a> {
                     created_at,
                     self.reasoning_effort,
                     log.pricing_tier,
+                    self.qoder_usage
+                        .and_then(|usage| serde_json::to_string(usage).ok()),
                 ],
             )
             .map_err(|e| AppError::Database(format!("记录请求日志失败: {e}")))?;
@@ -674,6 +683,34 @@ mod tests {
             cost_multiplier: "1".to_string(),
             pricing_tier: None,
         }
+    }
+
+    #[test]
+    fn qoder_credits_round_trip_without_changing_usd_or_double_counting() -> Result<(), AppError> {
+        let db = Database::memory()?;
+        let usage = super::super::qoder::QoderUsage::from_response(&serde_json::json!({
+            "qoder_usage": {"source":"qoder_sdk", "token_status":"PRESENT", "credits":29.89,
+                "input_tokens":1000, "output_tokens":5, "cache_read_input_tokens":2}
+        }))
+        .unwrap();
+        let mut log = request_log("qoder-usage", 1000);
+        log.model = "qoder-cn-fixture".into();
+        log.pricing_model = "qoder-cn-fixture".into();
+        let logger = UsageLogger::new(&db).with_qoder_usage(Some(&usage));
+        logger.log_request(&log)?;
+        logger.log_request(&log)?;
+        let detail = db.get_request_detail("qoder-usage")?.unwrap();
+        assert_eq!(detail.qoder_usage.unwrap().credits, Some(29.89));
+        assert_eq!(detail.fresh_input_tokens, 998);
+        assert_eq!(detail.total_cost_usd, "0");
+        let conn = crate::database::lock_conn!(db.conn);
+        let count: i64 = conn.query_row(
+            "SELECT COUNT(*) FROM proxy_request_logs WHERE request_id='qoder-usage'",
+            [],
+            |row| row.get(0),
+        )?;
+        assert_eq!(count, 1);
+        Ok(())
     }
 
     #[test]

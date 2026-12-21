@@ -3816,6 +3816,16 @@ fn sink_row_windows(entry: &mut Value, windows: &RowWindows, third_party: bool) 
             .filter(|window| *window > 0)
             .map(|window| (u128::from(window) * 9 / 10) as u64)
     });
+    let qoder = obj
+        .get("id")
+        .and_then(Value::as_str)
+        .and_then(|id| id.rsplit('/').next())
+        .is_some_and(|id| id.starts_with("qoder-cn-") || id.starts_with("qoder-global-"));
+    let limit = if qoder {
+        Some(limit.unwrap_or(64_000).min(64_000))
+    } else {
+        limit
+    };
     if let Some(limit) = limit {
         obj.insert("auto_compact_token_limit".to_string(), json!(limit));
     }
