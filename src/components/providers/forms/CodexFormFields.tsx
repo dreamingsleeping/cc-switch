@@ -10,6 +10,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
+import { extractErrorMessage } from "@/utils/errorUtils";
 import {
   closestCenter,
   DndContext,
@@ -1931,7 +1932,9 @@ export function CodexFormFields({
                 setSavingQoderPat(true);
                 try {
                   const region = qoderRoute[1]?.startsWith("global-") ? "global" : "cn";
-                  const account = await invoke<string>("add_qoder_gateway_account", { region, pat: qoderPat });
+                  const account = await invoke<string>("add_qoder_gateway_account", {
+                    region, pat: qoderPat, preferredAccount: qoderRoute[1] ?? null,
+                  });
                   setQoderPat("");
                   onBaseUrlChange(`http://127.0.0.1:8090/accounts/${account}/v1`);
                   try {
@@ -1940,8 +1943,8 @@ export function CodexFormFields({
                   } catch {
                     toast.error("令牌已保存并绑定，但网关重启失败。请在通用设置检查网关状态。");
                   }
-                } catch {
-                  toast.error("无法保存 Qoder 个人访问令牌，请检查令牌格式。");
+                } catch (error) {
+                  toast.error(extractErrorMessage(error) || "Qoder 账号核实或保存未完成，原对话绑定保留。");
                 } finally {
                   setSavingQoderPat(false);
                 }

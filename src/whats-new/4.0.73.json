@@ -1,0 +1,26 @@
+{
+  "version": "4.0.73",
+  "items": [
+    {
+      "type": "fix",
+      "zh": "Qoder 同区同账号复用原编号，轮换令牌保留旧对话地址",
+      "zh-TW": "Qoder 同區同帳號沿用原編號，更新權杖保留舊對話位址",
+      "en": "Reuse verified Qoder account IDs and retain chat endpoints when rotating tokens",
+      "ja": "Qoder の確認済みアカウント ID と会話の接続先を維持"
+    },
+    {
+      "type": "fix",
+      "zh": "明确显示官方确认的账号额度耗尽，不自动切换账号",
+      "zh-TW": "明確顯示官方確認的帳號額度耗盡，不自動切換帳號",
+      "en": "Show confirmed Qoder quota exhaustion without switching accounts",
+      "ja": "公式に確認された利用枠の枯渇を表示し、アカウントを自動切替しない"
+    },
+    {
+      "type": "fix",
+      "zh": "修复更新后 Qoder SDK Gateway 无法启动的问题",
+      "zh-TW": "修復更新後 Qoder SDK Gateway 無法啟動的問題",
+      "en": "Fix Qoder SDK Gateway startup after updating",
+      "ja": "更新後に Qoder SDK Gateway が起動しない問題を修正"
+    }
+  ]
+}

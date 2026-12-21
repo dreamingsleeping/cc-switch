@@ -49,33 +49,41 @@ jobs:
           "RUNQU_BUILD_SOURCE_SHA=$source" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           pnpm typecheck
           if ($LASTEXITCODE) { throw 'Typecheck failed' }
-          pnpm test:unit tests/components/QoderGatewayPanel.test.tsx src/config/codexProviderPresets.test.ts tests/components/AboutSection.test.tsx tests/lib/whatsNew.test.ts tests/components/QoderRequestUsage.test.tsx
+          pnpm test:unit tests/components/QoderGatewayPanel.test.tsx src/config/codexProviderPresets.test.ts tests/components/AboutSection.test.tsx tests/lib/whatsNew.test.ts tests/components/QoderRequestUsage.test.tsx tests/components/CodexFormFields.qoderAccount.test.tsx
           if ($LASTEXITCODE) { throw 'Gateway regression tests failed' }
       - name: Restore reviewed gateway build input
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path .runqu-input -Force | Out-Null
-          gh release download runqu-build-inputs-4.0.72 --repo "$env:GITHUB_REPOSITORY" --pattern qoder-sidecar.zip --dir .runqu-input
+          gh release download runqu-build-inputs-4.0.73 --repo "$env:GITHUB_REPOSITORY" --pattern qoder-sidecar.zip --dir .runqu-input
           if ($LASTEXITCODE) { throw 'Gateway build input download failed' }
-          & ./scripts/stage-qoder-sidecar.ps1 -Archive .runqu-input/qoder-sidecar.zip -ArchiveSha256 504e5dbbf4ccb6323764814fac26d59962172e575f1f486bd0733abe98c8e2bf
-      - name: Verify SDK usage projection without authentication
+          & ./scripts/stage-qoder-sidecar.ps1 -Archive .runqu-input/qoder-sidecar.zip -ArchiveSha256 3caa73ba506726e4b1874cad2d10ea646e3194f16a4d30fb38345a761e4e577b
+      - name: Verify final sidecar components and account contracts
         shell: pwsh
         run: |
-          $probe = Join-Path $PWD '.runqu-input/usage-probe'
+          $probe = Join-Path $PWD '.runqu-input/sidecar-probe'
           New-Item -ItemType Directory -Path $probe -Force | Out-Null
+          $probeRoot = [IO.Path]::GetFullPath($probe) + [IO.Path]::DirectorySeparatorChar
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           $zip = [IO.Compression.ZipFile]::OpenRead((Join-Path $PWD '.runqu-input/qoder-sidecar.zip'))
           try {
-            foreach ($name in @('model_integration_regional_usage.mjs','model_integration_regional_usage.test.mjs','model_integration_regional_stream.mjs','worker_token_policy.mjs')) {
-              $entry = $zip.GetEntry("scripts/$name")
-              if ($null -eq $entry) { throw 'SDK usage source missing from reviewed input' }
-              $reader = [IO.StreamReader]::new($entry.Open(), [Text.Encoding]::UTF8)
-              try { [IO.File]::WriteAllText((Join-Path $probe $name), $reader.ReadToEnd(), [Text.UTF8Encoding]::new($false)) }
-              finally { $reader.Dispose() }
+            foreach ($entry in $zip.Entries) {
+              if ($entry.FullName.EndsWith('/')) { continue }
+              if (-not ($entry.FullName.StartsWith('scripts/') -or $entry.FullName.StartsWith('config/') -or
+                  $entry.FullName -eq 'runtime/node-tools/node_modules/node/bin/node.exe' -or
+                  $entry.FullName -eq 'runtime/dependency-upgrade-20261124/regional-request/reader.mjs')) { continue }
+              $target = [IO.Path]::GetFullPath((Join-Path $probe $entry.FullName))
+              if (-not $target.StartsWith($probeRoot,[StringComparison]::OrdinalIgnoreCase)) { throw 'Sidecar path is outside probe' }
+              New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
+              $inputStream = $entry.Open()
+              $outputStream = [IO.File]::Create($target)
+              try { $inputStream.CopyTo($outputStream) } finally { $inputStream.Dispose(); $outputStream.Dispose() }
             }
           } finally { $zip.Dispose() }
-          node --test "$probe/model_integration_regional_usage.test.mjs"
-          if ($LASTEXITCODE) { throw 'SDK usage projection tests failed' }
+          python "$probe/scripts/qoder_sdk_sidecar_check.py" .runqu-input/qoder-sidecar.zip
+          if ($LASTEXITCODE) { throw 'Packaged component guards failed' }
+          & "$probe/runtime/node-tools/node_modules/node/bin/node.exe" --test "$probe/scripts/model_integration_regional_usage.test.mjs" "$probe/scripts/qoder_sdk_account_identity.test.mjs" "$probe/scripts/qoder_sdk_gateway.test.mjs" "$probe/scripts/model_integration_regional_worker.test.mjs"
+          if ($LASTEXITCODE) { throw 'Packaged usage, identity or quota contracts failed' }
       - name: Install pinned Rust toolchain
         shell: pwsh
         run: |

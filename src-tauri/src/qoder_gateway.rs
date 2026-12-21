@@ -10,6 +10,10 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tauri::{AppHandle, Manager, State};
 
+#[cfg(target_os = "windows")]
+#[path = "qoder_gateway_accounts.rs"]
+mod account_storage;
+
 const DEFAULT_PORT: u16 = 8090;
 const START_ARGS: [&str; 1] = ["-DesktopAccounts"];
 const STOP_WAIT: Duration = Duration::from_secs(20);
@@ -566,7 +570,8 @@ pub async fn get_qoder_gateway_queue_status(state: State<'_, QoderGateway>) -> R
 }
 
 #[tauri::command]
-pub fn add_qoder_gateway_account(app: AppHandle, region: String, pat: String) -> Result<String, String> {
+pub async fn add_qoder_gateway_account(app: AppHandle, state: State<'_, QoderGateway>, region: String,
+    pat: String, preferred_account: Option<String>) -> Result<String, String> {
     if !matches!(region.as_str(), "cn" | "global") {
         return Err("Qoder 地区无效".into());
     }
@@ -579,33 +584,73 @@ pub fn add_qoder_gateway_account(app: AppHandle, region: String, pat: String) ->
     #[cfg(target_os = "windows")]
     {
         use windows_sys::Win32::Security::Credentials::{
-            CredWriteW, CREDENTIALW, CRED_PERSIST_LOCAL_MACHINE, CRED_TYPE_GENERIC,
+            CredReadW, CredFree, CREDENTIALW, CRED_TYPE_GENERIC,
         };
-        let account = format!("{}-{}", region, uuid::Uuid::new_v4().simple());
-        let target = format!("CCSwitch/QoderGateway/PAT/{account}");
+        use tokio::io::AsyncWriteExt;
         let directory = app.path().app_local_data_dir().map_err(|_| "无法定位网关数据目录")?
             .join("qoder-gateway/accounts");
         std::fs::create_dir_all(&directory).map_err(|_| "无法创建网关账号目录")?;
-        let marker = directory.join(&account);
-        let mut record = std::fs::OpenOptions::new().write(true).create_new(true)
-            .open(&marker).map_err(|_| "无法登记 Qoder 账号")?;
-        use std::io::Write;
-        record.write_all(b"1").map_err(|_| "无法登记 Qoder 账号")?;
-        drop(record);
-        let mut target: Vec<u16> = target.encode_utf16().chain(std::iter::once(0)).collect();
-        let mut user: Vec<u16> = account.encode_utf16().chain(std::iter::once(0)).collect();
-        let mut blob: Vec<u8> = pat.encode_utf16().flat_map(u16::to_le_bytes).collect();
-        let mut credential = CREDENTIALW::default();
-        credential.Type = CRED_TYPE_GENERIC;
-        credential.TargetName = target.as_mut_ptr();
-        credential.UserName = user.as_mut_ptr();
-        credential.CredentialBlob = blob.as_mut_ptr();
-        credential.CredentialBlobSize = blob.len() as u32;
-        credential.Persist = CRED_PERSIST_LOCAL_MACHINE;
-        let saved = unsafe { CredWriteW(&credential, 0) };
-        blob.fill(0);
-        if saved == 0 { let _ = std::fs::remove_file(marker); return Err("无法将 Qoder PAT 保存到 Windows 凭据管理器".into()); }
-        Ok(account)
+        let mut registrations = Vec::new();
+        for entry in std::fs::read_dir(&directory).map_err(|_| "无法读取 Qoder 账号登记")? {
+            let entry = entry.map_err(|_| "无法读取 Qoder 账号登记")?;
+            let id = entry.file_name().to_string_lossy().into_owned();
+            let Some(suffix) = id.strip_prefix(&format!("{region}-")) else { continue; };
+            if suffix.len() != 32 || !suffix.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) { continue; }
+            // 只复用先前官方核实后保存的同区身份；支持旧PAT已失效时轮换。
+            if let Ok(bytes) = std::fs::read(entry.path()) {
+                if let Ok(info) = serde_json::from_slice::<serde_json::Value>(&bytes) {
+                    if let Some(user_id) = info["user_id"].as_str().filter(|id| !id.is_empty()
+                        && id.len() <= 256 && !id.chars().any(char::is_control)) {
+                        if info["region"].as_str() == Some(region.as_str()) {
+                            registrations.push(serde_json::json!({"id": id, "user_id": user_id}));
+                            continue;
+                        }
+                    }
+                }
+            }
+            let target: Vec<u16> = format!("CCSwitch/QoderGateway/PAT/{id}").encode_utf16().chain(Some(0)).collect();
+            let mut raw: *mut CREDENTIALW = std::ptr::null_mut();
+            if unsafe { CredReadW(target.as_ptr(), CRED_TYPE_GENERIC, 0, &mut raw) } == 0 {
+                // 无凭据的历史标记不能证实身份，不据此覆盖或悄悄新增重复登记。
+                return Err("旧 Qoder 登记凭据不可读，未新增或覆盖账号".into());
+            }
+            let credential = unsafe { &*raw };
+            let valid = !credential.CredentialBlob.is_null() && credential.CredentialBlobSize >= 46
+                && credential.CredentialBlobSize <= 2048 && credential.CredentialBlobSize % 2 == 0;
+            let value = if valid {
+                let bytes = unsafe { std::slice::from_raw_parts(credential.CredentialBlob, credential.CredentialBlobSize as usize) };
+                let mut units: Vec<u16> = bytes.chunks_exact(2).map(|p| u16::from_le_bytes([p[0], p[1]])).collect();
+                let value = String::from_utf16(&units); units.fill(0); value.ok()
+            } else { None };
+            unsafe { CredFree(raw.cast()) };
+            let value = value.ok_or("旧 Qoder 登记凭据无效，未新增或覆盖账号")?;
+            registrations.push(serde_json::json!({"id": id, "token": value}));
+        }
+        let launcher = state.prepare_launcher().await?;
+        let root = launcher.parent().and_then(|scripts| scripts.parent())
+            .ok_or("QODER_SDK_GATEWAY_SIDECAR_ROOT_INVALID")?;
+        let mut command = tokio::process::Command::new(root.join("runtime/node-tools/node_modules/node/bin/node.exe"));
+        command.arg(root.join("scripts/qoder_sdk_account_identity.mjs"))
+            .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null())
+            .kill_on_drop(true).creation_flags(0x08000000);
+        let mut child = command.spawn().map_err(|_| "无法启动 Qoder 官方身份核对")?;
+        let mut payload = serde_json::to_vec(&serde_json::json!({"region": region, "token": pat,
+            "registrations": registrations, "preferred": preferred_account})).map_err(|_| "无法准备账号核对")?;
+        let mut stdin = child.stdin.take().ok_or("账号核对输入不可用")?;
+        let sent = stdin.write_all(&payload).await;
+        payload.fill(0);
+        sent.map_err(|_| "账号核对输入失败")?;
+        drop(stdin);
+        let output = tokio::time::timeout(Duration::from_secs(300), child.wait_with_output()).await
+            .map_err(|_| "Qoder 身份核对超时，未新增或覆盖账号")?
+            .map_err(|_| "Qoder 身份核对失败，未新增或覆盖账号")?;
+        if !output.status.success() || output.stdout.len() > 65536 {
+            return Err("无法通过官方接口核实 Qoder 账号，未新增或覆盖账号".into());
+        }
+        let identity: account_storage::Identity = serde_json::from_slice(&output.stdout)
+            .map_err(|_| "QODER_ACCOUNT_IDENTITY_INVALID")?;
+        let registered: Vec<String> = registrations.iter().filter_map(|row| row["id"].as_str().map(String::from)).collect();
+        account_storage::persist(&directory, &region, &pat, &identity, &registered)
     }
     #[cfg(not(target_os = "windows"))]
     Err("当前只支持 Windows 凭据管理器".into())
