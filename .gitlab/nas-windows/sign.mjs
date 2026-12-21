@@ -10,7 +10,7 @@ const pkg = JSON.parse(await readFile('package.json', 'utf8'));
 const project = `${env.CI_API_V4_URL}/projects/${env.CI_PROJECT_ID}/packages/generic/ccswitch-nas-candidate/pipeline-${env.CI_PIPELINE_ID}`;
 const directory = 'nas-candidate';
 await mkdir(directory, { recursive: true });
-for (const name of [`CC Switch_${pkg.version}_x64_en-US.msi`, 'cc-switch.exe']) {
+for (const name of [`CC-Switch_${pkg.version}_x64_en-US.msi`, 'cc-switch.exe']) {
   const file = path.join(directory, name);
   const url = `${project}/${encodeURIComponent(name)}`;
   const response = await fetch(url, { headers: { 'JOB-TOKEN': env.CI_JOB_TOKEN } });

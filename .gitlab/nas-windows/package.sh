@@ -67,7 +67,9 @@ test -n "$EXE" && test -n "$SIDECAR"
 cmp "$EXE" "$RELEASE/cc-switch.exe"
 cmp "$SIDECAR" /work/source/src-tauri/qoder-sidecar.zip
 sha256sum "$EXE" "$SIDECAR" "$MSI"
-python3 "$CI_PROJECT_DIR/.gitlab/nas-windows/package_io.py" upload "$MSI" "$RELEASE/cc-switch.exe"
+CANDIDATE="$RELEASE/bundle/msi/CC-Switch_${V}_x64_en-US.msi"
+mv "$MSI" "$CANDIDATE"
+python3 "$CI_PROJECT_DIR/.gitlab/nas-windows/package_io.py" upload "$CANDIDATE" "$RELEASE/cc-switch.exe"
 cp /work/msi-properties.txt "$CI_PROJECT_DIR/nas-msi-properties.txt"
 printf 'MSI payload verified; native Windows ICE validation is required before formal release.\n'
 wineserver -w

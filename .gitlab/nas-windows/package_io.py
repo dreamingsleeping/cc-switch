@@ -17,7 +17,7 @@ ROOT = Path(os.environ["CI_PROJECT_DIR"])
 BASE = f"{os.environ['CI_API_V4_URL']}/projects/{os.environ['CI_PROJECT_ID']}/packages/generic"
 RUN = f"pipeline-{os.environ['CI_PIPELINE_ID']}"
 VERSION = json.loads((ROOT / "package.json").read_text())["version"]
-MSI = f"CC Switch_{VERSION}_x64_en-US.msi"
+MSI = f"CC-Switch_{VERSION}_x64_en-US.msi"
 
 
 def digest(path):
