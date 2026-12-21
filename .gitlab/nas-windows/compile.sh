@@ -27,7 +27,17 @@ import pathlib,struct,sys
 p=pathlib.Path(sys.argv[1]); b=p.read_bytes(); assert b[:2]==b"MZ"; off=struct.unpack_from("<I",b,60)[0]; assert b[off:off+4]==b"PE\0\0" and struct.unpack_from("<H",b,off+4)[0]==0x8664; print("Windows x86_64 PE:",p.stat().st_size,"bytes")
 PY
 mkdir -p "$CI_PROJECT_DIR/nas-build"
-cp "$EXE" "$CI_PROJECT_DIR/nas-build/cc-switch.exe"
-cd "$CI_PROJECT_DIR/nas-build"
-sha256sum cc-switch.exe > exe.sha256
-printf '%s\n' "$CI_COMMIT_SHA" > source-sha.txt
+BUILD_DIR="$CI_PROJECT_DIR/nas-build"
+if [ "${NAS_WINDOWS_LOCAL_MSI:-0}" = 1 ] && [ "${NAS_WINDOWS_EXE_ON_402:-0}" = 1 ]; then
+  EXE_DIR="/work/cache/windows-exe/$CI_PROJECT_ID/$CI_PIPELINE_ID/$CI_COMMIT_SHA"
+  mkdir -p "$EXE_DIR"
+  # Isolate the payload from later Cargo writes and publish the copy atomically.
+  temp=$(mktemp "$EXE_DIR/.cc-switch.XXXXXXXX")
+  cp "$EXE" "$temp"
+  mv "$temp" "$EXE_DIR/cc-switch.exe"
+else
+  EXE_DIR="$BUILD_DIR"
+  cp "$EXE" "$EXE_DIR/cc-switch.exe"
+fi
+(cd "$EXE_DIR" && sha256sum cc-switch.exe) > "$BUILD_DIR/exe.sha256"
+printf '%s\n' "$CI_COMMIT_SHA" > "$BUILD_DIR/source-sha.txt"

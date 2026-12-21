@@ -4,13 +4,17 @@ export PATH=/opt/wine-stable/bin:$PATH
 export WINEPREFIX=/wineprefix/prefix WINEARCH=win64 TMPDIR=/tmp XDG_RUNTIME_DIR=/tmp/wine-runtime
 export WINEDLLOVERRIDES='mshtml=d' WINEDEBUG=-all
 cd "$CI_PROJECT_DIR"
-(cd nas-build && sha256sum -c exe.sha256)
 test "$(cat nas-build/source-sha.txt)" = "$CI_COMMIT_SHA"
+EXE_INPUT="$CI_PROJECT_DIR/nas-build"
+if [ "${NAS_WINDOWS_LOCAL_MSI:-0}" = 1 ] && [ "${NAS_WINDOWS_EXE_ON_402:-0}" = 1 ]; then
+  EXE_INPUT="/work/cache/windows-exe/$CI_PROJECT_ID/$CI_PIPELINE_ID/$CI_COMMIT_SHA"
+fi
+(cd "$EXE_INPUT" && sha256sum -c "$CI_PROJECT_DIR/nas-build/exe.sha256")
 mkdir -p /work/source /work/wix-temp /tmp/tauri-cli /tmp/tauri-native /tmp/wix
 # Preserve the same source tree, omitting Git metadata and downloaded job artifacts.
 tar --exclude='./.git' --exclude='./nas-build' -cf - . | tar -xf - -C /work/source
 mkdir -p /work/source/src-tauri/target/x86_64-pc-windows-msvc/release
-cp nas-build/cc-switch.exe /work/source/src-tauri/target/x86_64-pc-windows-msvc/release/cc-switch.exe
+cp "$EXE_INPUT/cc-switch.exe" /work/source/src-tauri/target/x86_64-pc-windows-msvc/release/cc-switch.exe
 python3 .gitlab/nas-windows/package_io.py stage /work/source
 V=$(python3 -c 'import json;print(json.load(open("package.json"))["version"])')
 mkdir -m 700 /tmp/wine-runtime
@@ -35,11 +39,10 @@ cp -R /tmp/wix/. "$LOCALAPPDATA_LINUX/tauri/WixTools314/"
 export WINEPATH='Z:\ci-tools\windows-cargo\cargo-1.95.0-x86_64-pc-windows-msvc\cargo\bin'
 export CARGO_NET_OFFLINE=true
 cd /work/source
-wine cmd /c 'cargo --version > Z:\tmp\cargo-version.txt 2>&1' || { cat /tmp/cargo-version.txt; exit 1; }
-cat /tmp/cargo-version.txt
+wine /ci-tools/windows-cargo/cargo-1.95.0-x86_64-pc-windows-msvc/cargo/bin/cargo.exe --version
 RELEASE=/work/source/src-tauri/target/x86_64-pc-windows-msvc/release
 MSI="$RELEASE/bundle/msi/CC Switch_${V}_x64_en-US.msi"
-if wine cmd /c 'set TEMP=Z:\work\wix-temp&& set TMP=Z:\work\wix-temp&& set WIX_TEMP=Z:\work\wix-temp&& Z:\ci-tools\windows-node\node.exe Z:\tmp\tauri-cli\package\tauri.js bundle --target x86_64-pc-windows-msvc --bundles msi --no-sign > Z:\work\bundle-output.log 2>&1'; then
+if wine cmd /d /c 'cd /d Z:\work\source&& set "PATH=Z:\ci-tools\windows-cargo\cargo-1.95.0-x86_64-pc-windows-msvc\cargo\bin;%PATH%"&& set TEMP=Z:\work\wix-temp&& set TMP=Z:\work\wix-temp&& set WIX_TEMP=Z:\work\wix-temp&& Z:\ci-tools\windows-node\node.exe Z:\tmp\tauri-cli\package\tauri.js bundle --target x86_64-pc-windows-msvc --bundles msi --no-sign > Z:\work\bundle-output.log 2>&1'; then
   cat /work/bundle-output.log
 else
   cat /work/bundle-output.log
@@ -49,7 +52,7 @@ else
   cd "$RELEASE/wix/x64"
   test -s main.wixobj && test -s qoder-sidecar.generated.wixobj && test -s locale.wxl
   mkdir -p /work/wix-temp-link
-  wine cmd /c 'set TEMP=Z:\work\wix-temp-link&& set TMP=Z:\work\wix-temp-link&& set WIX_TEMP=Z:\work\wix-temp-link&& Z:\tmp\wix\light.exe -o output.msi -cultures:en-us -loc locale.wxl -ext Z:\tmp\wix\WixUIExtension.dll -ext Z:\tmp\wix\WixUtilExtension.dll -sval *.wixobj > Z:\work\wix-link-output.log 2>&1' || { cat /work/wix-link-output.log; exit 1; }
+  wine cmd /d /c 'cd /d Z:\work\source\src-tauri\target\x86_64-pc-windows-msvc\release\wix\x64&& set TEMP=Z:\work\wix-temp-link&& set TMP=Z:\work\wix-temp-link&& set WIX_TEMP=Z:\work\wix-temp-link&& Z:\tmp\wix\light.exe -o output.msi -cultures:en-us -loc locale.wxl -ext Z:\tmp\wix\WixUIExtension.dll -ext Z:\tmp\wix\WixUtilExtension.dll -sval *.wixobj > Z:\work\wix-link-output.log 2>&1' || { cat /work/wix-link-output.log; exit 1; }
   cat /work/wix-link-output.log
   test -s output.msi
   mv output.msi "$MSI"
