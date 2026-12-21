@@ -1,4 +1,7 @@
-stages: [verify, mirror]
+include:
+  - local: .gitlab/nas-windows/candidate.yml
+
+stages: [verify, mirror, nas-frontend, nas-compile, nas-package, nas-sign, nas-verify]
 
 workflow:
   rules:
@@ -20,6 +23,8 @@ verify_frontend:
     entrypoint: [""]
     pull_policy: if-not-present
   rules:
+    - if: '$NAS_WINDOWS_CANDIDATE == "1"'
+      when: never
     - if: '$CI_COMMIT_BRANCH == "main"'
       changes:
         - src/**/*
@@ -40,6 +45,10 @@ verify_frontend:
     - pnpm build:renderer
 
 mirror_github:
+  rules:
+    - if: '$NAS_WINDOWS_CANDIDATE == "1"'
+      when: never
+    - when: on_success
   stage: mirror
   tags: [nas-distributed-build]
   image:
