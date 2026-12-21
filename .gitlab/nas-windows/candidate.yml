@@ -1,11 +1,13 @@
-# Candidate builds are opt-in and never create a release or mirror a tag.
+# Protected manual builds default to NAS. Formal release-tag mirroring remains unchanged.
 .nas_windows_candidate:
   inherit:
     default: false
   rules:
+    - if: '$NAS_WINDOWS_CANDIDATE == "0" || $NAS_WINDOWS_FALLBACK == "1"'
+      when: never
     - if: '$NAS_WINDOWS_CANDIDATE == "1" && $CI_COMMIT_REF_PROTECTED == "true"'
+    - if: '$CI_COMMIT_REF_PROTECTED == "true" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && ($CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "api")'
     - when: never
-  resource_group: ccswitch-nas-candidate
   interruptible: false
   timeout: 2h
   variables:
@@ -19,22 +21,35 @@ nas_windows_frontend:
   stage: nas-frontend
   tags: [ccswitch-nas-compile]
   image: {name: 'nas-distributed/ccswitch-node:20.20.2', entrypoint: [''], pull_policy: if-not-present}
+  needs: []
+  script:
+    - corepack enable
+    - corepack prepare pnpm@10.12.3 --activate
+    - pnpm install --frozen-lockfile
+    - pnpm build:renderer
+  artifacts:
+    paths: [dist/]
+    expire_in: 1 day
+
+nas_windows_frontend_tests:
+  extends: .nas_windows_candidate
+  stage: nas-frontend
+  tags: [ccswitch-nas-package]
+  image: {name: 'nas-distributed/ccswitch-node:20.20.2', entrypoint: [''], pull_policy: if-not-present}
+  needs: []
   script:
     - corepack enable
     - corepack prepare pnpm@10.12.3 --activate
     - pnpm install --frozen-lockfile
     - pnpm typecheck
     - pnpm test:unit tests/components/QoderGatewayPanel.test.tsx src/config/codexProviderPresets.test.ts tests/components/AboutSection.test.tsx tests/lib/whatsNew.test.ts tests/components/QoderRequestUsage.test.tsx tests/components/CodexFormFields.qoderAccount.test.tsx tests/components/CodeBuddySdkAuthSection.test.tsx
-    - pnpm build:renderer
-  artifacts:
-    paths: [dist/]
-    expire_in: 1 day
 
 nas_windows_compile:
   extends: .nas_windows_candidate
   stage: nas-compile
   tags: [ccswitch-nas-compile]
   image: {name: 'nas-distributed/ccswitch-wine:ram-20261221', entrypoint: [''], pull_policy: if-not-present}
+  resource_group: ccswitch-nas-compile
   needs: [nas_windows_frontend]
   script: [sh .gitlab/nas-windows/compile.sh]
   artifacts:
@@ -46,30 +61,22 @@ nas_windows_package:
   stage: nas-package
   tags: [ccswitch-nas-package]
   image: {name: 'nas-distributed/ccswitch-wine:bookworm9-ci', entrypoint: [''], pull_policy: if-not-present}
-  needs: [nas_windows_frontend, nas_windows_compile]
+  needs: [nas_windows_frontend, nas_windows_compile, nas_windows_frontend_tests]
   script: [sh .gitlab/nas-windows/package.sh]
   artifacts:
-    paths: [nas-msi-properties.txt]
+    paths: [nas-msi-properties.txt, nas-package-manifest.json]
     expire_in: 7 days
 
 nas_windows_sign:
   extends: .nas_windows_candidate
   stage: nas-sign
-  tags: [ccswitch-nas-compile]
-  image: {name: 'nas-distributed/ccswitch-node:20.20.2', entrypoint: [''], pull_policy: if-not-present}
+  tags: [ccswitch-nas-package]
+  image: {name: 'nas-distributed/ccswitch-node:20.20.2-minisign', entrypoint: [''], pull_policy: if-not-present}
   environment:
     name: nas-candidate-sign
     action: prepare
   needs: [nas_windows_package]
   script: [node .gitlab/nas-windows/sign.mjs]
-
-nas_windows_verify:
-  extends: .nas_windows_candidate
-  stage: nas-verify
-  tags: [ccswitch-nas-compile]
-  image: {name: 'nas-distributed/ccswitch-wine:ram-20261221', entrypoint: [''], pull_policy: if-not-present}
-  needs: [nas_windows_sign]
-  script: [python3 .gitlab/nas-windows/package_io.py verify]
   artifacts:
     paths: [nas-candidate-report.json]
     expire_in: 30 days

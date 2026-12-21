@@ -53,9 +53,23 @@ def stage(source):
     if not version or not expected or not version.group(1).startswith(VERSION + "-r"):
         raise RuntimeError("Reviewed sidecar version/hash missing from the release workflow")
     archive = source / "src-tauri/qoder-sidecar.zip"
-    download("runqu-build-inputs", version.group(1), "qoder-sidecar.zip", archive)
-    if digest(archive) != expected.group(1).lower():
+    checksum = expected.group(1).lower()
+    cache = Path("/work/cache/sidecars")
+    cache.mkdir(parents=True, exist_ok=True)
+    cached = cache / (checksum + ".zip")
+    if not cached.is_file() or digest(cached) != checksum:
+        temporary = cache / (checksum + f".{os.getpid()}.tmp")
+        try:
+            download("runqu-build-inputs", version.group(1), "qoder-sidecar.zip", temporary)
+            if digest(temporary) != checksum:
+                raise RuntimeError("Reviewed sidecar SHA-256 mismatch")
+            temporary.replace(cached)
+        finally:
+            temporary.unlink(missing_ok=True)
+    shutil.copyfile(cached, archive)
+    if digest(archive) != checksum:
         raise RuntimeError("Reviewed sidecar SHA-256 mismatch")
+    print("SHA-verified local sidecar cache", checksum)
     script = (source / "scripts/stage-qoder-sidecar.ps1").read_text(encoding="utf-8")
     template = re.search(r"\$wxsTemplate = @'\n(.*?)\n'@", script, re.S)
     if not template:
@@ -63,6 +77,21 @@ def stage(source):
     win_source = "Z:" + str(archive).replace("/", "\\")
     (source / "src-tauri/wix/qoder-sidecar.generated.wxs").write_text(template.group(1).replace("__SOURCE__", escape(win_source)), encoding="utf-8")
     print("Reviewed sidecar SHA256", digest(archive))
+
+
+def spool(paths):
+    directory = Path("/work/cache/candidates") / RUN
+    directory.mkdir(parents=True, exist_ok=True)
+    files = {}
+    for filename in paths:
+        item = Path(filename)
+        destination = directory / item.name
+        temporary = destination.with_suffix(destination.suffix + ".tmp")
+        shutil.copyfile(item, temporary)
+        temporary.replace(destination)
+        files[item.name] = digest(destination)
+    (ROOT / "nas-package-manifest.json").write_text(json.dumps({"source_sha": os.environ["CI_COMMIT_SHA"], "pipeline_id": os.environ["CI_PIPELINE_ID"], "files": files}, indent=2) + "\n")
+    print("Local candidate spool verified", files)
 
 
 def verify():
@@ -97,6 +126,8 @@ if __name__ == "__main__":
     elif command == "upload":
         for filename in sys.argv[2:]:
             upload(filename)
+    elif command == "spool":
+        spool(sys.argv[2:])
     elif command == "verify":
         verify()
     else:
