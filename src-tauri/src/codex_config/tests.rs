@@ -4601,7 +4601,7 @@ fn read_limited_string_rejects_oversized_file() {
 }
 
 #[test]
-fn qoder_compacts_early_without_reducing_capacity_or_touching_official_models() {
+fn qoder_retains_pre_t099_generated_limits_and_explicit_lower_values() {
     let windows = super::RowWindows {
         window: Some(1_000_000),
         limit: Some(900_000),
@@ -4609,7 +4609,7 @@ fn qoder_compacts_early_without_reducing_capacity_or_touching_official_models() 
     let mut qoder = serde_json::json!({"id":"ccs-qoder/qoder-cn-abcdef"});
     super::sink_row_windows(&mut qoder, &windows, true);
     assert_eq!(qoder["context_window"], 1_000_000);
-    assert_eq!(qoder["auto_compact_token_limit"], 64_000);
+    assert_eq!(qoder["auto_compact_token_limit"], 900_000);
     let mut official = serde_json::json!({"id":"gpt-example"});
     super::sink_row_windows(&mut official, &windows, false);
     assert_eq!(official["auto_compact_token_limit"], 900_000);

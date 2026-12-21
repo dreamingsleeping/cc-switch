@@ -39,3 +39,7 @@ GitHub 仓库为 https://github.com/dreamingsleeping/cc-switch 。上游为 http
 若失败发生在 CI 工具安装或测试运行器等环节，修正主分支的工作流后，可手动运行 `Runqu Windows release` 并填写 `release_tag`。流程取该已存在标签的应用源码，验证标签与应用版本一致，完整检查后发布到同一标签。旧失败记录和标签不改写。留空仍只生成构建产物。
 
 发布资产 `source.json` 分别记录实际检出的应用源码提交和执行工作流的提交，便于核对两者。nextest 使用官方固定 Windows ZIP，由 PowerShell 校验 SHA256 并解压，避免对 Git Bash 的额外解压工具依赖。
+
+## 2026-12-21 compatible rollback after sourced review
+
+The next release removes both fixed 64000 overrides and restores pre-T099 configuration generation, preserving lower explicit limits. Existing 75% / character-based bounds remain compatibility approximations, not an official or cost-optimal policy. No bridge budget is widened to the native 90% maximum. The release block for the rejected fixed policy remains active. Quota messages, account reuse and usage reporting stay independent. No paid A/B or SDK upgrade is part of this change.
