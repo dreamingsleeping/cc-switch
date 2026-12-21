@@ -162,7 +162,12 @@ export const CodeBuddySdkAuthSection: React.FC<
           })}
           onAdd={() => startLogin(region)}
           canReauth
-          onReauth={() => startLogin(region)}
+          onReauth={(accountId) => {
+            const accountRegion = accounts.find((item) => item.id === accountId)?.region;
+            if (accountRegion !== "cn" && accountRegion !== "global") return;
+            setRegion(accountRegion);
+            startLogin(accountRegion);
+          }}
           settingDefault={false}
           onRemove={(accountId, login) =>
             setRemoveTarget({ kind: "one", accountId, login })
