@@ -11,6 +11,7 @@ export { vscodeApi } from "./vscode";
 export { openclawApi } from "./openclaw";
 export { sessionsApi } from "./sessions";
 export * as authApi from "./auth";
+export { codeBuddySdkApi } from "./codebuddySdk";
 export * as copilotApi from "./copilot";
 export type { ProviderSwitchEvent } from "./providers";
 export type { Prompt } from "./prompts";
@@ -22,3 +23,8 @@ export type {
   ManagedAuthStatus,
   ManagedAuthDeviceCodeResponse,
 } from "./auth";
+export type {
+  CodeBuddySdkAccount,
+  CodeBuddySdkLoginProgress,
+  CodeBuddySdkRegion,
+} from "./codebuddySdk";

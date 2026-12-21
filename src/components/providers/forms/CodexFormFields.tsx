@@ -74,6 +74,7 @@ import {
   ReasoningLevelsPicker,
 } from "./shared/ReasoningLevelsPicker";
 import { XaiOAuthSection } from "./XaiOAuthSection";
+import { CodeBuddySdkAuthSection } from "./CodeBuddySdkAuthSection";
 import {
   copilotGetModels,
   copilotGetModelsForAccount,
@@ -172,6 +173,11 @@ interface CodexFormFieldsProps {
   isXaiOauthAuthenticated?: boolean;
   selectedXaiAccountId?: string | null;
   onXaiAccountSelect?: (accountId: string | null) => void;
+  // WorkBuddy / CodeBuddy 官方 SDK 网页登录（账号由授权中心/表单登录流程管理）
+  isCodeBuddySdkPreset?: boolean;
+  isCodeBuddySdkAuthenticated?: boolean;
+  selectedCodeBuddySdkAccountId?: string | null;
+  onCodeBuddySdkAccountSelect?: (accountId: string | null) => void;
   // API Key
   codexApiKey: string;
   onApiKeyChange: (key: string) => void;
@@ -462,6 +468,9 @@ export function CodexFormFields({
   isXaiOauthAuthenticated,
   selectedXaiAccountId,
   onXaiAccountSelect,
+  isCodeBuddySdkPreset,
+  selectedCodeBuddySdkAccountId,
+  onCodeBuddySdkAccountSelect,
   codexApiKey,
   onApiKeyChange,
   category,
@@ -1866,16 +1875,31 @@ export function CodexFormFields({
           onAccountSelect={onXaiAccountSelect}
         />
       )}
+
+      {/* WorkBuddy / CodeBuddy 官方 SDK 网页登录 */}
+      {isCodeBuddySdkPreset && (
+        <CodeBuddySdkAuthSection
+          mode="select"
+          selectedAccountId={selectedCodeBuddySdkAccountId}
+          onAccountSelect={onCodeBuddySdkAccountSelect}
+        />
+      )}
     </>
   );
 
   const qoderRoute = /^http:\/\/127\.0\.0\.1:8090(?:\/accounts\/(cn-a|cn-b|global-a|(?:cn|global)-[0-9a-f]{32}))?\/v1$/.exec(codexBaseUrl.trim());
-  const qoderLocalUrl = qoderRoute?.[0];
+  const codeBuddyRoute = /^http:\/\/127\.0\.0\.1:8090\/accounts\/cb-(?:cn|global)(?:-[0-9a-f]{32})?\/v1$/.exec(codexBaseUrl.trim());
+  const qoderLocalUrl = qoderRoute?.[0] ?? codeBuddyRoute?.[0];
   const [updatingQoderConnection, setUpdatingQoderConnection] = useState(false);
   const qoderConnection = useRef({ codexBaseUrl, codexApiKey, onApiKeyChange, onBaseUrlChange });
   useEffect(() => {
     qoderConnection.current = { codexBaseUrl, codexApiKey, onApiKeyChange, onBaseUrlChange };
   }, [codexBaseUrl, codexApiKey, onApiKeyChange, onBaseUrlChange]);
+  useEffect(() => {
+    if (!isCodeBuddySdkPreset || !selectedCodeBuddySdkAccountId) return;
+    const target = `http://127.0.0.1:8090/accounts/${selectedCodeBuddySdkAccountId}/v1`;
+    if (codexBaseUrl.trim() !== target) onBaseUrlChange(target);
+  }, [isCodeBuddySdkPreset, selectedCodeBuddySdkAccountId, codexBaseUrl, onBaseUrlChange]);
   useEffect(() => {
     if (!qoderLocalUrl || qoderConnection.current.codexApiKey) return;
     let cancelled = false;

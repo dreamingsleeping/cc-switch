@@ -54,6 +54,8 @@ Copy-SidecarPath 'scripts'
 Copy-SidecarPath 'config'
 Copy-SidecarPath 'runtime\node-tools\node_modules\node\bin\node.exe' 'runtime\node-tools\node_modules\node\bin\node.exe'
 Copy-SidecarPath 'runtime\audit-tools\node_modules\bun\bin\bun.exe' 'runtime\audit-tools\node_modules\bun\bin\bun.exe'
+Copy-SidecarPath 'runtime\dependency-upgrade-20261207\codebuddy-sdk\node_modules'
+Copy-SidecarPath 'runtime\dependency-upgrade-20261207\codebuddy-sdk\bun.lock'
 foreach ($name in @('sdk-cn', 'sdk-global')) {
     Copy-SidecarPath ('runtime\dependency-upgrade-20261218\' + $name)
 }

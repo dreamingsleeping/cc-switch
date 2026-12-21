@@ -49,15 +49,15 @@ jobs:
           "RUNQU_BUILD_SOURCE_SHA=$source" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           pnpm typecheck
           if ($LASTEXITCODE) { throw 'Typecheck failed' }
-          pnpm test:unit tests/components/QoderGatewayPanel.test.tsx src/config/codexProviderPresets.test.ts tests/components/AboutSection.test.tsx tests/lib/whatsNew.test.ts tests/components/QoderRequestUsage.test.tsx tests/components/CodexFormFields.qoderAccount.test.tsx
+          pnpm test:unit tests/components/QoderGatewayPanel.test.tsx src/config/codexProviderPresets.test.ts tests/components/AboutSection.test.tsx tests/lib/whatsNew.test.ts tests/components/QoderRequestUsage.test.tsx tests/components/CodexFormFields.qoderAccount.test.tsx tests/components/CodeBuddySdkAuthSection.test.tsx
           if ($LASTEXITCODE) { throw 'Gateway regression tests failed' }
       - name: Restore reviewed gateway build input
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path .runqu-input -Force | Out-Null
-          gh release download runqu-build-inputs-4.0.74 --repo "$env:GITHUB_REPOSITORY" --pattern qoder-sidecar.zip --dir .runqu-input
+          gh release download runqu-build-inputs-4.0.75 --repo "$env:GITHUB_REPOSITORY" --pattern qoder-sidecar.zip --dir .runqu-input
           if ($LASTEXITCODE) { throw 'Gateway build input download failed' }
-          & ./scripts/stage-qoder-sidecar.ps1 -Archive .runqu-input/qoder-sidecar.zip -ArchiveSha256 edf951952bb15c4b97975677009d1ce041d57b1398555a0d6c61ac3ae79da04b
+          & ./scripts/stage-qoder-sidecar.ps1 -Archive .runqu-input/qoder-sidecar.zip -ArchiveSha256 0512f2682278c8011ff2c4052d410f8ecf557f9bdd4c4301d10efaaec3c1c50f
       - name: Block unreviewed fixed context threshold from releases
         if: env.RUNQU_RELEASE_TAG != ''
         shell: pwsh
@@ -89,9 +89,6 @@ jobs:
           try {
             foreach ($entry in $zip.Entries) {
               if ($entry.FullName.EndsWith('/')) { continue }
-              if (-not ($entry.FullName.StartsWith('scripts/') -or $entry.FullName.StartsWith('config/') -or
-                  $entry.FullName -eq 'runtime/node-tools/node_modules/node/bin/node.exe' -or
-                  $entry.FullName -eq 'runtime/dependency-upgrade-20261124/regional-request/reader.mjs')) { continue }
               $target = [IO.Path]::GetFullPath((Join-Path $probe $entry.FullName))
               if (-not $target.StartsWith($probeRoot,[StringComparison]::OrdinalIgnoreCase)) { throw 'Sidecar path is outside probe' }
               New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
@@ -104,6 +101,11 @@ jobs:
           if ($LASTEXITCODE) { throw 'Packaged component guards failed' }
           & "$probe/runtime/node-tools/node_modules/node/bin/node.exe" --test "$probe/scripts/model_integration_regional_usage.test.mjs" "$probe/scripts/qoder_sdk_account_identity.test.mjs" "$probe/scripts/qoder_sdk_gateway.test.mjs" "$probe/scripts/model_integration_regional_worker.test.mjs" "$probe/scripts/model_integration_regional_context.test.mjs" "$probe/scripts/model_integration_regional_native_catalog.test.mjs" "$probe/scripts/model_integration_selection_reopen_cn11.test.mjs"
           if ($LASTEXITCODE) { throw 'Packaged usage, identity or quota contracts failed' }
+          Push-Location $probe
+          try {
+            & ./runtime/audit-tools/node_modules/bun/bin/bun.exe test ./scripts/model_integration_codebuddy.test.ts ./scripts/model_integration_codebuddy_worker.test.ts ./scripts/model_integration_codebuddy_runtime.test.mjs
+            if ($LASTEXITCODE) { throw 'Packaged WorkBuddy SDK contracts failed' }
+          } finally { Pop-Location }
       - name: Install pinned Rust toolchain
         shell: pwsh
         run: |

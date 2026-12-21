@@ -53,6 +53,24 @@ describe("codexProviderPresets managed OAuth snapshots", () => {
     expect(JSON.stringify(preset)).not.toContain("qoder-auto");
   });
 
+  it("exposes the WorkBuddy / CodeBuddy SDK gateway as a Codex login-category member", () => {
+    const preset = codexProviderPresets.find(
+      (item) => item.name === "WorkBuddy / CodeBuddy SDK（国内订阅）",
+    );
+
+    expect(preset).toMatchObject({
+      providerType: "codebuddy_sdk",
+      apiFormat: "openai_responses",
+      category: "third_party",
+      icon: "codebuddy",
+    });
+    expect(preset?.requiresOAuth).not.toBe(true);
+    expect(preset?.config).toContain(
+      'base_url = "http://127.0.0.1:8090/accounts/cb-cn/v1"',
+    );
+    expect(preset?.config).toContain('wire_api = "responses"');
+    expect(preset?.config).toContain("requires_openai_auth = true");
+  });
   it("exposes GitHub Copilot as a keyless Codex provider", () => {
     const preset = codexProviderPresets.find(
       (item) => item.providerType === "github_copilot",

@@ -40,7 +40,7 @@ export interface CodexProviderPreset extends PresetFamilyFields {
   // Codex API 格式
   apiFormat?: CodexApiFormat;
   // 仅用于区分托管认证来源；各 OAuth provider 的认证流程彼此独立。
-  providerType?: "codex_oauth" | "xai_oauth" | "github_copilot";
+  providerType?: "codex_oauth" | "xai_oauth" | "github_copilot" | "codebuddy_sdk";
   // OAuth 预设：隐藏 API Key 输入，保存前要求已登录托管账号
   requiresOAuth?: boolean;
   // Codex Chat 本地路由模式下的模型目录
@@ -3927,6 +3927,24 @@ requires_openai_auth = true`,
     ]),
     category: "local",
     icon: "ollama",
+  },
+  {
+    // WorkBuddy / CodeBuddy 官方 TypeScript SDK 入口：登录走官方网页授权账号，
+    // 请求经随附本机 SDK Gateway（127.0.0.1:8090）按账号转发到对应地区。
+    name: "WorkBuddy / CodeBuddy SDK（国内订阅）",
+    websiteUrl: "https://www.codebuddy.cn",
+    auth: generateThirdPartyAuth(""),
+    config: generateThirdPartyConfig(
+      "codebuddy_sdk",
+      "http://127.0.0.1:8090/accounts/cb-cn/v1",
+      "",
+      { reasoningEffort: "high" },
+    ),
+    endpointCandidates: ["http://127.0.0.1:8090/accounts/cb-cn/v1"],
+    apiFormat: "openai_responses",
+    providerType: "codebuddy_sdk",
+    category: "third_party",
+    icon: "codebuddy",
   },
   {
     // 自定义 CC Switch 的 Qoder 双区订阅入口：由随附 SDK Gateway 在

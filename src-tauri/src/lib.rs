@@ -1334,6 +1334,7 @@ pub fn run() {
             app.manage(app_state);
             app.manage(services::kimi_oauth::KimiOAuthManager::default());
             app.manage(commands::QoderAuthState::default());
+            app.manage(commands::CodeBuddySdkAuthState::default());
             {
                 let gateway = qoder_gateway::QoderGateway::new(app.handle().clone());
                 app.manage(gateway.clone());
@@ -1697,6 +1698,11 @@ pub fn run() {
             qoder_gateway::get_qoder_gateway_local_key,
             qoder_gateway::get_qoder_gateway_queue_status,
             qoder_gateway::add_qoder_gateway_account,
+            commands::codebuddy_sdk_start_login,
+            commands::codebuddy_sdk_poll_login,
+            commands::codebuddy_sdk_cancel_login,
+            commands::codebuddy_sdk_list_accounts,
+            commands::codebuddy_sdk_remove_account,
             commands::has_codex_unify_history_backup,
             commands::codex_forces_multi_agent_v2,
             commands::get_codex_session_compression,

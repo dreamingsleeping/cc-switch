@@ -14,6 +14,7 @@ default:
 
 verify_frontend:
   stage: verify
+  tags: [nas-distributed-build]
   image: docker.1ms.run/library/python:3.13-alpine@sha256:7984cf56ceaddebe4fefeb75d64000b9f45d8b77b11a09b24524da6cdc3af0c8
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
@@ -32,11 +33,12 @@ verify_frontend:
     - npm install --global pnpm@10.12.3
     - pnpm install --frozen-lockfile
     - pnpm typecheck
-    - pnpm test:unit tests/components/QoderGatewayPanel.test.tsx src/config/codexProviderPresets.test.ts tests/components/AboutSection.test.tsx tests/lib/whatsNew.test.ts tests/components/QoderRequestUsage.test.tsx tests/components/CodexFormFields.qoderAccount.test.tsx
+    - pnpm test:unit tests/components/QoderGatewayPanel.test.tsx src/config/codexProviderPresets.test.ts tests/components/AboutSection.test.tsx tests/lib/whatsNew.test.ts tests/components/QoderRequestUsage.test.tsx tests/components/CodexFormFields.qoderAccount.test.tsx tests/components/CodeBuddySdkAuthSection.test.tsx
     - pnpm build:renderer
 
 mirror_github:
   stage: mirror
+  tags: [nas-distributed-nas402]
   image: docker.1ms.run/library/python:3.13-alpine@sha256:7984cf56ceaddebe4fefeb75d64000b9f45d8b77b11a09b24524da6cdc3af0c8
   variables:
     GIT_DEPTH: "0"

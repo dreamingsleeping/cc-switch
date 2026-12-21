@@ -119,6 +119,15 @@ impl QoderGateway {
         .map_err(|error| format!("QODER_SDK_GATEWAY_EXTRACT_TASK_FAILED: {error}"))?
     }
 
+    pub async fn sidecar_root(&self) -> Result<PathBuf, String> {
+        let launcher = self.prepare_launcher().await?;
+        launcher
+            .parent()
+            .and_then(|scripts| scripts.parent())
+            .map(|root| root.to_path_buf())
+            .ok_or_else(|| "CODEBUDDY_SDK_SIDECAR_ROOT_INVALID".to_string())
+    }
+
     fn set_status(&self, status: QoderGatewayStatus) {
         if let Ok(mut current) = self.status.lock() {
             *current = status;
