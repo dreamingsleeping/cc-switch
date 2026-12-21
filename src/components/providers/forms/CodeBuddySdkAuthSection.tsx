@@ -64,9 +64,20 @@ export const CodeBuddySdkAuthSection: React.FC<
     startLogin,
     cancelAuth,
     removeAccount,
+    reloadGateway,
+    reloadingGateway,
   } = useCodeBuddySdkAuth();
   const resolvedMode = mode ?? (onAccountSelect ? "select" : "manage");
   const busy = starting || pollingState === "polling";
+  const gatewayControl = accounts.length > 0 ? (
+    <div className="space-y-2 text-xs text-fg-2">
+      <p>登录与删除账号只保存配置。请先结束现有请求，再加载账号并获取模型目录。</p>
+      <Button type="button" variant="outline" size="compact" disabled={busy || reloadingGateway}
+        onClick={() => void reloadGateway()}>
+        {reloadingGateway ? "正在重启网关…" : "加载账号（重启网关）"}
+      </Button>
+    </div>
+  ) : null;
   const lastCompletedRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -177,6 +188,7 @@ export const CodeBuddySdkAuthSection: React.FC<
             </select>
           }
         >
+          {gatewayControl}
           {removeDialog}
         </ManagedAccountsGroup>
       </>
@@ -322,6 +334,7 @@ export const CodeBuddySdkAuthSection: React.FC<
         </div>
       )}
 
+      {gatewayControl}
       {removeDialog}
     </div>
   );

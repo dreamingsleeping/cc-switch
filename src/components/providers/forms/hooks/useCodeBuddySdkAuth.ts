@@ -32,6 +32,7 @@ export function useCodeBuddySdkAuth() {
     null,
   );
   const [removing, setRemoving] = useState(false);
+  const [reloadingGateway, setReloadingGateway] = useState(false);
   const flowIdRef = useRef<string | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const generationRef = useRef(0);
@@ -68,10 +69,16 @@ export function useCodeBuddySdkAuth() {
     setError(null);
   }, [stopTimer]);
 
-  const restartGateway = useCallback(() => {
-    void codeBuddySdkApi.restartGateway().catch(() => {
+  const reloadGateway = useCallback(async () => {
+    setReloadingGateway(true);
+    try {
+      await codeBuddySdkApi.restartGateway();
+      toast.success("网关已重启，请等待就绪后获取模型目录。");
+    } catch {
       toast.error("账号已保存，但网关重启失败。请在通用设置检查网关状态。");
-    });
+    } finally {
+      setReloadingGateway(false);
+    }
   }, []);
 
   const startLogin = useCallback(
@@ -105,7 +112,6 @@ export function useCodeBuddySdkAuth() {
         setCompletedAccountId(accountId);
         setAuthUrl(null);
         authUrlRef.current = null;
-        restartGateway();
         await queryClient.invalidateQueries({ queryKey: ACCOUNTS_KEY });
         await queryClient.refetchQueries({ queryKey: ACCOUNTS_KEY });
         setPollingState("idle");
@@ -155,7 +161,7 @@ export function useCodeBuddySdkAuth() {
         void pollOnce();
       })();
     },
-    [starting, pollingState, stopTimer, restartGateway, queryClient],
+    [starting, pollingState, stopTimer, queryClient],
   );
 
   const removeAccount = useCallback(
@@ -164,7 +170,6 @@ export function useCodeBuddySdkAuth() {
       try {
         const next = await codeBuddySdkApi.removeAccount(accountId);
         queryClient.setQueryData(ACCOUNTS_KEY, next);
-        restartGateway();
         return true;
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
@@ -173,7 +178,7 @@ export function useCodeBuddySdkAuth() {
         setRemoving(false);
       }
     },
-    [queryClient, restartGateway],
+    [queryClient],
   );
 
   return {
@@ -190,5 +195,7 @@ export function useCodeBuddySdkAuth() {
     startLogin,
     cancelAuth,
     removeAccount,
+    reloadGateway,
+    reloadingGateway,
   };
 }

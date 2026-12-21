@@ -33,6 +33,9 @@ it('国际登录成功后回填该账号，不替换国内账号或把凭据交�
  fireEvent.click(await screen.findByRole('button',{name:'添加账号或重新登录'}));
  await waitFor(()=>expect(api.startLogin).toHaveBeenCalledWith('global'));
  await waitFor(()=>expect(select).toHaveBeenCalledWith(global.id));
+ expect(api.restartGateway).not.toHaveBeenCalled();
  expect(api.listAccounts).toHaveBeenCalled();
  expect(screen.getByRole('option',{name:/国内.*国内账号/})).toHaveValue(cn.id);
+ fireEvent.click(screen.getByRole('button',{name:'加载账号（重启网关）'}));
+ await waitFor(()=>expect(api.restartGateway).toHaveBeenCalledTimes(1));
 });
