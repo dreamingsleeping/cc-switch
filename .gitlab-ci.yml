@@ -15,7 +15,10 @@ default:
 verify_frontend:
   stage: verify
   tags: [nas-distributed-build]
-  image: docker.1ms.run/library/python:3.13-alpine@sha256:7984cf56ceaddebe4fefeb75d64000b9f45d8b77b11a09b24524da6cdc3af0c8
+  image:
+    name: nas-distributed/node:24
+    entrypoint: [""]
+    pull_policy: if-not-present
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
       changes:
@@ -29,8 +32,8 @@ verify_frontend:
         - vitest.config.ts
         - .gitlab-ci.yml
   script:
-    - apk add --no-cache nodejs npm
-    - npm install --global pnpm@10.12.3
+    - corepack enable
+    - corepack prepare pnpm@10.12.3 --activate
     - pnpm install --frozen-lockfile
     - pnpm typecheck
     - pnpm test:unit tests/components/QoderGatewayPanel.test.tsx src/config/codexProviderPresets.test.ts tests/components/AboutSection.test.tsx tests/lib/whatsNew.test.ts tests/components/QoderRequestUsage.test.tsx tests/components/CodexFormFields.qoderAccount.test.tsx tests/components/CodeBuddySdkAuthSection.test.tsx
@@ -39,11 +42,21 @@ verify_frontend:
 mirror_github:
   stage: mirror
   tags: [nas-distributed-nas402]
-  image: docker.1ms.run/library/python:3.13-alpine@sha256:7984cf56ceaddebe4fefeb75d64000b9f45d8b77b11a09b24524da6cdc3af0c8
+  image:
+    name: nas-distributed/python:3.13
+    entrypoint: [""]
+    pull_policy: if-not-present
   variables:
     GIT_DEPTH: "0"
   before_script:
-    - apk add --no-cache git openssh-client netcat-openbsd
+    - |
+      if ! command -v git || ! command -v ssh || ! command -v nc; then
+        if command -v apk; then
+          apk add --no-cache git openssh-client netcat-openbsd
+        else
+          apt-get update && apt-get install -y --no-install-recommends git openssh-client netcat-openbsd
+        fi
+      fi
     - chmod 600 "$RUNQU_GITHUB_SSH_KEY"
     - export GIT_SSH_COMMAND="ssh -p 443 -o HostName=ssh.github.com -i $RUNQU_GITHUB_SSH_KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RUNQU_GITHUB_KNOWN_HOSTS"
     - if [ -n "$RUNQU_GITHUB_PROXY_CONNECT" ]; then export GIT_SSH_COMMAND="$GIT_SSH_COMMAND -o 'ProxyCommand=nc -X connect -x $RUNQU_GITHUB_PROXY_CONNECT %h %p'"; fi
