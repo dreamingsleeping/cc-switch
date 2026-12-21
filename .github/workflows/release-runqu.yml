@@ -55,9 +55,9 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path .runqu-input -Force | Out-Null
-          gh release download runqu-build-inputs-4.0.75 --repo "$env:GITHUB_REPOSITORY" --pattern qoder-sidecar.zip --dir .runqu-input
+          gh release download runqu-build-inputs-4.0.75-r2 --repo "$env:GITHUB_REPOSITORY" --pattern qoder-sidecar.zip --dir .runqu-input
           if ($LASTEXITCODE) { throw 'Gateway build input download failed' }
-          & ./scripts/stage-qoder-sidecar.ps1 -Archive .runqu-input/qoder-sidecar.zip -ArchiveSha256 0512f2682278c8011ff2c4052d410f8ecf557f9bdd4c4301d10efaaec3c1c50f
+          & ./scripts/stage-qoder-sidecar.ps1 -Archive .runqu-input/qoder-sidecar.zip -ArchiveSha256 f63d7e1b262f102b85d4b82a404949f18f6a6dbbb407c7e8691d5d82ade1f2fb
       - name: Block unreviewed fixed context threshold from releases
         if: env.RUNQU_RELEASE_TAG != ''
         shell: pwsh
