@@ -43,6 +43,7 @@ export interface CodexProviderPreset extends PresetFamilyFields {
   providerType?: "codex_oauth" | "xai_oauth" | "github_copilot" | "codebuddy_sdk";
   // OAuth 预设：隐藏 API Key 输入，保存前要求已登录托管账号
   requiresOAuth?: boolean;
+  codeBuddySdkRegion?: "cn" | "global";
   // Codex Chat 本地路由模式下的模型目录
   modelCatalog?: CodexCatalogModel[];
   // Codex Responses -> Chat Completions reasoning capability defaults
@@ -3939,6 +3940,24 @@ requires_openai_auth = true`,
     endpointCandidates: ["http://127.0.0.1:8090/accounts/cb-cn/v1"],
     apiFormat: "openai_responses",
     providerType: "codebuddy_sdk",
+    codeBuddySdkRegion: "cn",
+    category: "third_party",
+    icon: "codebuddy",
+  },
+  {
+    name: "WorkBuddy / CodeBuddy SDK（国际订阅）",
+    websiteUrl: "https://www.codebuddy.ai",
+    auth: generateThirdPartyAuth(""),
+    config: generateThirdPartyConfig(
+      "codebuddy_sdk",
+      "http://127.0.0.1:8090/accounts/cb-global/v1",
+      "",
+      { reasoningEffort: "high" },
+    ),
+    endpointCandidates: ["http://127.0.0.1:8090/accounts/cb-global/v1"],
+    apiFormat: "openai_responses",
+    providerType: "codebuddy_sdk",
+    codeBuddySdkRegion: "global",
     category: "third_party",
     icon: "codebuddy",
   },

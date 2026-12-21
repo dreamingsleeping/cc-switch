@@ -120,3 +120,15 @@ describe("codexProviderPresets managed OAuth snapshots", () => {
     ]);
   });
 });
+
+it("offers a separate international WorkBuddy / CodeBuddy SDK login preset", () => {
+  const preset = codexProviderPresets.find(
+    (item) => item.name === "WorkBuddy / CodeBuddy SDK（国际订阅）",
+  );
+  expect(preset).toMatchObject({
+    websiteUrl: "https://www.codebuddy.ai",
+    providerType: "codebuddy_sdk",
+    codeBuddySdkRegion: "global",
+    endpointCandidates: ["http://127.0.0.1:8090/accounts/cb-global/v1"],
+  });
+});

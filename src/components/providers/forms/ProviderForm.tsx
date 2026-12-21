@@ -1171,6 +1171,9 @@ function ProviderFormFull({
     [presetEntries, selectedPresetId],
   );
   const presetProviderType = getPresetProviderType(selectedPresetEntry?.preset);
+  const preset = selectedPresetEntry?.preset;
+  const codeBuddySdkRegion =
+    preset && "codeBuddySdkRegion" in preset ? preset.codeBuddySdkRegion : undefined;
   const initialProviderType = initialData?.meta?.providerType;
   const hasManagedCopilotIdentity =
     presetProviderType === "github_copilot" ||
@@ -1986,7 +1989,9 @@ function ProviderFormFull({
       if (
         !selectedCodeBuddySdkAccountId ||
         !codeBuddySdkAccounts.some(
-          (account) => account.id === selectedCodeBuddySdkAccountId,
+          (account) =>
+            account.id === selectedCodeBuddySdkAccountId &&
+            (!codeBuddySdkRegion || account.region === codeBuddySdkRegion),
         )
       ) {
         toast.error(
@@ -3088,6 +3093,7 @@ function ProviderFormFull({
                 selectedXaiAccountId={selectedXaiAccountId}
                 onXaiAccountSelect={setSelectedXaiAccountId}
                 isCodeBuddySdkPreset={isCodeBuddySdkProvider}
+                codeBuddySdkRegion={codeBuddySdkRegion}
                 isCodeBuddySdkAuthenticated={codeBuddySdkAccounts.length > 0}
                 selectedCodeBuddySdkAccountId={selectedCodeBuddySdkAccountId}
                 onCodeBuddySdkAccountSelect={setSelectedCodeBuddySdkAccountId}

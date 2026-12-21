@@ -25,6 +25,7 @@ interface CodeBuddySdkAuthSectionProps {
   onAccountSelect?: (accountId: string | null) => void;
   onManageAccounts?: () => void;
   helpSide?: "top" | "bottom";
+  fixedRegion?: CodeBuddySdkRegion;
 }
 
 function regionLabel(region: string): string {
@@ -45,13 +46,15 @@ export const CodeBuddySdkAuthSection: React.FC<
   onAccountSelect,
   onManageAccounts,
   helpSide,
+  fixedRegion,
 }) => {
   const { t, i18n } = useTranslation();
-  const [region, setRegion] = useState<CodeBuddySdkRegion>("cn");
+  const [selectedRegion, setRegion] = useState<CodeBuddySdkRegion>("cn");
+  const region = fixedRegion ?? selectedRegion;
   const [removeTarget, setRemoveTarget] =
     React.useState<ManagedAccountRemoveTarget | null>(null);
   const {
-    accounts,
+    accounts: allAccounts,
     isStatusSuccess,
     isStatusError,
     refetchStatus,
@@ -68,6 +71,9 @@ export const CodeBuddySdkAuthSection: React.FC<
     reloadingGateway,
   } = useCodeBuddySdkAuth();
   const resolvedMode = mode ?? (onAccountSelect ? "select" : "manage");
+  const accounts = fixedRegion
+    ? allAccounts.filter((account) => account.region === fixedRegion)
+    : allAccounts;
   const busy = starting || pollingState === "polling";
   const gatewayControl = accounts.length > 0 ? (
     <div className="space-y-2 text-xs text-fg-2">
@@ -81,11 +87,11 @@ export const CodeBuddySdkAuthSection: React.FC<
   const lastCompletedRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!completedAccountId) return;
+    if (!completedAccountId || (fixedRegion && !completedAccountId.startsWith(`cb-${fixedRegion}-`))) return;
     if (lastCompletedRef.current === completedAccountId) return;
     lastCompletedRef.current = completedAccountId;
     onAccountSelect?.(completedAccountId);
-  }, [completedAccountId, onAccountSelect]);
+  }, [completedAccountId, fixedRegion, onAccountSelect]);
 
   const handleRemove = async (accountId: string) => {
     const removed = await removeAccount(accountId);
@@ -219,7 +225,7 @@ export const CodeBuddySdkAuthSection: React.FC<
       {accounts.length > 0 ? (
         <select
           aria-label="选择 SDK 账号"
-          value={selectedAccountId ?? ""}
+          value={accounts.some((account) => account.id === selectedAccountId) ? selectedAccountId ?? "" : ""}
           disabled={busy}
           onChange={(event) =>
             onAccountSelect?.(event.target.value || null)
@@ -243,7 +249,7 @@ export const CodeBuddySdkAuthSection: React.FC<
         <select
           aria-label="SDK 登录地区"
           value={region}
-          disabled={busy}
+          disabled={busy || Boolean(fixedRegion)}
           onChange={(event) => setRegion(event.target.value as CodeBuddySdkRegion)}
           className="h-8 rounded border border-border bg-surface px-2 text-xs text-fg-1"
         >

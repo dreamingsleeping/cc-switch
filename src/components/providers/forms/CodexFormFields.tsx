@@ -175,6 +175,7 @@ interface CodexFormFieldsProps {
   onXaiAccountSelect?: (accountId: string | null) => void;
   // WorkBuddy / CodeBuddy 官方 SDK 网页登录（账号由授权中心/表单登录流程管理）
   isCodeBuddySdkPreset?: boolean;
+  codeBuddySdkRegion?: "cn" | "global";
   isCodeBuddySdkAuthenticated?: boolean;
   selectedCodeBuddySdkAccountId?: string | null;
   onCodeBuddySdkAccountSelect?: (accountId: string | null) => void;
@@ -469,6 +470,7 @@ export function CodexFormFields({
   selectedXaiAccountId,
   onXaiAccountSelect,
   isCodeBuddySdkPreset,
+  codeBuddySdkRegion,
   selectedCodeBuddySdkAccountId,
   onCodeBuddySdkAccountSelect,
   codexApiKey,
@@ -1879,7 +1881,9 @@ export function CodexFormFields({
       {/* WorkBuddy / CodeBuddy 官方 SDK 网页登录 */}
       {isCodeBuddySdkPreset && (
         <CodeBuddySdkAuthSection
+          key={codeBuddySdkRegion ?? "any-region"}
           mode="select"
+          fixedRegion={codeBuddySdkRegion}
           selectedAccountId={selectedCodeBuddySdkAccountId}
           onAccountSelect={onCodeBuddySdkAccountSelect}
         />
