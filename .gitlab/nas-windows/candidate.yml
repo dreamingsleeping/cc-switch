@@ -34,7 +34,7 @@ nas_windows_frontend:
 nas_windows_frontend_tests:
   extends: .nas_windows_candidate
   stage: nas-frontend
-  tags: [ccswitch-nas-package]
+  tags: [ccswitch-nas-compile-402]
   image: {name: 'nas-distributed/ccswitch-node:20.20.2', entrypoint: [''], pull_policy: if-not-present}
   needs: []
   script:
@@ -44,10 +44,9 @@ nas_windows_frontend_tests:
     - pnpm typecheck
     - pnpm test:unit tests/components/QoderGatewayPanel.test.tsx src/config/codexProviderPresets.test.ts tests/components/AboutSection.test.tsx tests/lib/whatsNew.test.ts tests/components/QoderRequestUsage.test.tsx tests/components/CodexFormFields.qoderAccount.test.tsx tests/components/CodeBuddySdkAuthSection.test.tsx
 
-nas_windows_compile:
+.nas_windows_exe:
   extends: .nas_windows_candidate
   stage: nas-compile
-  tags: [ccswitch-nas-compile]
   image: {name: 'nas-distributed/ccswitch-wine:ram-20261221', entrypoint: [''], pull_policy: if-not-present}
   resource_group: ccswitch-nas-compile
   needs: [nas_windows_frontend]
@@ -56,12 +55,35 @@ nas_windows_compile:
     paths: [nas-build/]
     expire_in: 1 day
 
+nas_windows_compile:
+  extends: .nas_windows_exe
+  tags: [ccswitch-nas-compile]
+  rules:
+    - if: '$NAS_WINDOWS_EXE_ON_402 == "1"'
+      when: never
+    - !reference [.nas_windows_candidate, rules]
+
+nas_windows_compile_402:
+  extends: .nas_windows_exe
+  tags: [ccswitch-nas-compile-402]
+  rules:
+    - if: '$NAS_WINDOWS_EXE_ON_402 != "1"'
+      when: never
+    - !reference [.nas_windows_candidate, rules]
+
 nas_windows_package:
   extends: .nas_windows_candidate
   stage: nas-package
   tags: [ccswitch-nas-package]
   image: {name: 'nas-distributed/ccswitch-wine:bookworm9-ci', entrypoint: [''], pull_policy: if-not-present}
-  needs: [nas_windows_frontend, nas_windows_compile, nas_windows_frontend_tests]
+  needs:
+    - job: nas_windows_frontend
+    - job: nas_windows_compile
+      optional: true
+    - job: nas_windows_compile_402
+      optional: true
+    - job: nas_windows_frontend_tests
+      artifacts: false
   script: [sh .gitlab/nas-windows/package.sh]
   artifacts:
     paths: [nas-msi-properties.txt, nas-package-manifest.json]
