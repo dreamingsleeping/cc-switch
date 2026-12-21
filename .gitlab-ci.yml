@@ -41,7 +41,7 @@ verify_frontend:
 
 mirror_github:
   stage: mirror
-  tags: [nas-distributed-nas402]
+  tags: [nas-distributed-build]
   image:
     name: nas-distributed/python:3.13
     entrypoint: [""]
