@@ -1,7 +1,8 @@
 include:
   - local: .gitlab/nas-windows/candidate.yml
+  - local: .gitlab/nas-windows/scans.yml
 
-stages: [verify, mirror, nas-frontend, nas-compile, nas-package, nas-sign, nas-verify]
+stages: [verify, mirror, nas-frontend, nas-compile, nas-package, nas-sign, nas-scan, nas-verify]
 
 workflow:
   rules:
@@ -23,6 +24,8 @@ verify_frontend:
     entrypoint: [""]
     pull_policy: if-not-present
   rules:
+    - if: '$RUNQU_NAS_RELEASE_CHECK == "1" && $RUNQU_NAS_SCAN_ONLY == "1"'
+      when: never
     - if: '$NAS_WINDOWS_FALLBACK != "1" && $NAS_WINDOWS_CANDIDATE == "1"'
       when: never
     - if: '$NAS_WINDOWS_FALLBACK != "1" && $NAS_WINDOWS_CANDIDATE != "0" && $CI_COMMIT_REF_PROTECTED == "true" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && ($CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "api")'
@@ -48,6 +51,8 @@ verify_frontend:
 
 mirror_github:
   rules:
+    - if: '$RUNQU_NAS_RELEASE_CHECK == "1" && $RUNQU_NAS_SCAN_ONLY == "1"'
+      when: never
     - if: '$NAS_WINDOWS_FALLBACK != "1" && $NAS_WINDOWS_CANDIDATE == "1"'
       when: never
     - if: '$NAS_WINDOWS_FALLBACK != "1" && $NAS_WINDOWS_CANDIDATE != "0" && $CI_COMMIT_REF_PROTECTED == "true" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && ($CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "api")'

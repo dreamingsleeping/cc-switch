@@ -1,0 +1,187 @@
+{
+  "semgrep-sast": {
+    "inherit": {
+      "default": false
+    },
+    "stage": "nas-scan",
+    "image": {
+      "name": "nas-distributed/semgrep:6",
+      "entrypoint": [
+        ""
+      ],
+      "pull_policy": "if-not-present"
+    },
+    "tags": [
+      "nas-distributed-devnas"
+    ],
+    "needs": [],
+    "variables": {
+      "GIT_DEPTH": "0",
+      "SEARCH_MAX_DEPTH": "20",
+      "SAST_EXCLUDED_PATHS": "spec,test,tests,tmp,node_modules,vendor,dist,.nas-ci"
+    },
+    "script": [
+      "/analyzer run"
+    ],
+    "artifacts": {
+      "when": "always",
+      "paths": [
+        "gl-sast-report.json"
+      ],
+      "reports": {
+        "sast": "gl-sast-report.json"
+      },
+      "expire_in": "7 days"
+    },
+    "allow_failure": false,
+    "rules": [
+      {
+        "if": "$CI_COMMIT_REF_PROTECTED == \"true\" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $RUNQU_NAS_RELEASE_CHECK == \"1\" && ($CI_PIPELINE_SOURCE == \"api\" || $CI_PIPELINE_SOURCE == \"web\")"
+      },
+      {
+        "when": "never"
+      }
+    ],
+    "timeout": "40m"
+  },
+  "secret_detection": {
+    "inherit": {
+      "default": false
+    },
+    "stage": "nas-scan",
+    "image": {
+      "name": "nas-distributed/secrets:7",
+      "entrypoint": [
+        ""
+      ],
+      "pull_policy": "if-not-present"
+    },
+    "tags": [
+      "nas-distributed-devnas"
+    ],
+    "needs": [],
+    "variables": {
+      "GIT_DEPTH": "0",
+      "SECRET_DETECTION_HISTORIC_SCAN": "true"
+    },
+    "script": [
+      "/analyzer run"
+    ],
+    "artifacts": {
+      "when": "always",
+      "paths": [
+        "gl-secret-detection-report.json"
+      ],
+      "reports": {
+        "secret_detection": "gl-secret-detection-report.json"
+      },
+      "expire_in": "7 days"
+    },
+    "allow_failure": false,
+    "rules": [
+      {
+        "if": "$CI_COMMIT_REF_PROTECTED == \"true\" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $RUNQU_NAS_RELEASE_CHECK == \"1\" && ($CI_PIPELINE_SOURCE == \"api\" || $CI_PIPELINE_SOURCE == \"web\")"
+      },
+      {
+        "when": "never"
+      }
+    ],
+    "timeout": "40m"
+  },
+  "nas_distributed_scan_gate": {
+    "inherit": {
+      "default": false
+    },
+    "stage": "nas-verify",
+    "image": {
+      "name": "nas-distributed/python:3.13",
+      "entrypoint": [
+        ""
+      ],
+      "pull_policy": "if-not-present"
+    },
+    "tags": [
+      "nas-distributed-nas1615"
+    ],
+    "needs": [
+      {
+        "job": "semgrep-sast",
+        "artifacts": true
+      },
+      {
+        "job": "secret_detection",
+        "artifacts": true
+      },
+      {
+        "job": "sonarqube_scan",
+        "artifacts": true
+      }
+    ],
+    "script": [
+      "python - <<'NAS_GATE'\nimport json, os, pathlib\nsummary = {'revision': os.environ['CI_COMMIT_SHA'], 'gitlab': {}}\nfor filename, kind in [('gl-sast-report.json','sast'), ('gl-secret-detection-report.json','secret_detection')]:\n    report=json.loads(pathlib.Path(filename).read_text())\n    assert report['scan']['status']=='success' and report['scan']['type']==kind\n    findings=report['vulnerabilities']\n    blocked=[v for v in findings if kind=='secret_detection' or str(v.get('severity') or 'Unknown').lower() not in ('info','informational','low','medium')]\n    summary['gitlab'][kind]={'findings':len(findings),'blocking':len(blocked),'scan_status':'success'}\nprops=dict(line.strip().split('=',1) for line in pathlib.Path('.scannerwork/report-task.txt').read_text().splitlines() if '=' in line)\nassert props['projectKey']==os.environ['SONAR_PROJECT_KEY']\nassert props['serverUrl'].rstrip('/')==os.environ['SONAR_HOST_URL'].rstrip('/')\nassert props['ceTaskId']\nsummary['sonar']={'ce_task':props['ceTaskId'],'quality_gate':'scanner_job_success'}\nsummary['passed']=not any(r['blocking'] for r in summary['gitlab'].values())\npathlib.Path('gate-summary.json').write_text(json.dumps(summary,indent=2))\nprint(json.dumps(summary))\nraise SystemExit(0 if summary['passed'] else 3)\nNAS_GATE"
+    ],
+    "artifacts": {
+      "when": "always",
+      "paths": [
+        "gate-summary.json"
+      ],
+      "expire_in": "7 days"
+    },
+    "allow_failure": false,
+    "rules": [
+      {
+        "if": "$CI_COMMIT_REF_PROTECTED == \"true\" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $RUNQU_NAS_RELEASE_CHECK == \"1\" && ($CI_PIPELINE_SOURCE == \"api\" || $CI_PIPELINE_SOURCE == \"web\")"
+      },
+      {
+        "when": "never"
+      }
+    ],
+    "timeout": "20m"
+  },
+  "sonarqube_scan": {
+    "inherit": {
+      "default": false
+    },
+    "stage": "nas-scan",
+    "tags": [
+      "nas-distributed-nas1615"
+    ],
+    "image": {
+      "name": "nas-distributed/sonar-scanner:12.3",
+      "entrypoint": [
+        ""
+      ],
+      "pull_policy": "if-not-present"
+    },
+    "needs": [],
+    "timeout": "1h",
+    "allow_failure": false,
+    "variables": {
+      "GIT_DEPTH": "0",
+      "SONAR_USER_HOME": "${CI_PROJECT_DIR}/.sonar"
+    },
+    "script": [
+      ": \"${SONAR_TOKEN:?SONAR_TOKEN is missing}\"",
+      ": \"${SONAR_HOST_URL:?SONAR_HOST_URL is missing}\"",
+      ": \"${SONAR_PROJECT_KEY:?SONAR_PROJECT_KEY is missing}\"",
+      "git config --global --add safe.directory \"$CI_PROJECT_DIR\"",
+      "test \"$(git rev-parse HEAD)\" = \"$CI_COMMIT_SHA\"",
+      "sonar-scanner \"-Dsonar.projectKey=${SONAR_PROJECT_KEY}\" \"-Dsonar.host.url=${SONAR_HOST_URL}\" \"-Dsonar.scm.revision=${CI_COMMIT_SHA}\" -Dsonar.sources=src,src-tauri/src -Dsonar.tests=tests -Dsonar.sourceEncoding=UTF-8 -Dsonar.javascript.node.maxspace=3072 -Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=600"
+    ],
+    "artifacts": {
+      "when": "always",
+      "expire_in": "7 days",
+      "paths": [
+        ".scannerwork/report-task.txt"
+      ]
+    },
+    "rules": [
+      {
+        "if": "$CI_COMMIT_REF_PROTECTED == \"true\" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $RUNQU_NAS_RELEASE_CHECK == \"1\" && ($CI_PIPELINE_SOURCE == \"api\" || $CI_PIPELINE_SOURCE == \"web\")"
+      },
+      {
+        "when": "never"
+      }
+    ]
+  }
+}

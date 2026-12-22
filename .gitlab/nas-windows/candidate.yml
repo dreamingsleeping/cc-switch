@@ -3,6 +3,8 @@
   inherit:
     default: false
   rules:
+    - if: '$RUNQU_NAS_RELEASE_CHECK == "1" && $RUNQU_NAS_SCAN_ONLY == "1"'
+      when: never
     - if: '$NAS_WINDOWS_CANDIDATE == "0" || $NAS_WINDOWS_FALLBACK == "1"'
       when: never
     - if: '$NAS_WINDOWS_CANDIDATE == "1" && $CI_COMMIT_REF_PROTECTED == "true"'
