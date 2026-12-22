@@ -1,0 +1,19 @@
+{
+  "version": "4.0.76",
+  "items": [
+    {
+      "type": "new",
+      "zh": "增加独立国际SDK登录入口，国内国际账号分别绑定；国际真实调用等待用户登录后验收",
+      "en": "Add separate international SDK sign-in; live international acceptance awaits user authorization",
+      "zh-TW": "增加独立国际SDK登录入口，国内国际账号分别绑定；国际真实调用等待用户登录后验收",
+      "ja": "Add separate international SDK sign-in; live international acceptance awaits user authorization"
+    },
+    {
+      "type": "fix",
+      "zh": "重新登录按账号原地区发起；登录测试版不宣称国际调用已通过",
+      "en": "Reauthorize in the account region; this sign-in build does not claim live international inference acceptance",
+      "zh-TW": "重新登录按账号原地区发起；登录测试版不宣称国际调用已通过",
+      "ja": "Reauthorize in the account region; this sign-in build does not claim live international inference acceptance"
+    }
+  ]
+}

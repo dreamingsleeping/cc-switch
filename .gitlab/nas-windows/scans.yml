@@ -139,7 +139,10 @@
     "timeout": "20m",
     "variables": {
       "GIT_DEPTH": "0"
-    }
+    },
+    "before_script": [
+      "if ! command -v git; then sed -i 's#https\\?://dl-cdn.alpinelinux.org/alpine#https://mirrors.tuna.tsinghua.edu.cn/alpine#g' /etc/apk/repositories; apk add --no-cache git; fi"
+    ]
   },
   "sonarqube_scan": {
     "inherit": {
