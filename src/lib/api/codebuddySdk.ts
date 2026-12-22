@@ -11,6 +11,9 @@ export interface CodeBuddySdkAccount {
   authenticatedAt: number;
   enterpriseId?: string;
   enterprise?: string;
+  regionVerified: boolean;
+  sdkReady: boolean;
+  source: "sdk" | "workbuddy";
 }
 
 export interface CodeBuddySdkLoginProgress {

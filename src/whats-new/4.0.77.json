@@ -1,0 +1,33 @@
+{
+  "version": "4.0.77",
+  "items": [
+    {
+      "type": "fix",
+      "zh": "国内与国际SDK账号按官方网页授权来源隔离，旧未核实记录保留并提示重新授权",
+      "en": "Isolate regional SDK accounts by official web authorization; preserve legacy records for reauthorization",
+      "zh-TW": "国内与国际SDK账号按官方网页授权来源隔离，旧未核实记录保留并提示重新授权",
+      "ja": "Isolate regional SDK accounts by official web authorization; preserve legacy records for reauthorization"
+    },
+    {
+      "type": "fix",
+      "zh": "Codex直接展示授权中心已收录的全部同区WorkBuddy账号，不再取决于卡片是否已添加",
+      "en": "Show all collected WorkBuddy accounts for the selected region regardless of provider-card membership",
+      "zh-TW": "Codex直接展示授权中心已收录的全部同区WorkBuddy账号，不再取决于卡片是否已添加",
+      "ja": "Show all collected WorkBuddy accounts for the selected region regardless of provider-card membership"
+    },
+    {
+      "type": "fix",
+      "zh": "修复国际网页登录初始化无地址，显示可复制官方链接与浏览器打开失败提示",
+      "en": "Fix international web sign-in startup and preserve a copyable official URL if browser launch fails",
+      "zh-TW": "修复国际网页登录初始化无地址，显示可复制官方链接与浏览器打开失败提示",
+      "ja": "Fix international web sign-in startup and preserve a copyable official URL if browser launch fails"
+    },
+    {
+      "type": "new",
+      "zh": "安装目录随附许可正文及依赖声明，打包后逐字节核验",
+      "en": "Include license texts and dependency notices with extracted installer validation",
+      "zh-TW": "安装目录随附许可正文及依赖声明，打包后逐字节核验",
+      "ja": "Include license texts and dependency notices with extracted installer validation"
+    }
+  ]
+}

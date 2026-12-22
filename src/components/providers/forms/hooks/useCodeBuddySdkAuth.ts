@@ -22,7 +22,8 @@ export function useCodeBuddySdkAuth() {
   } = useQuery<CodeBuddySdkAccount[]>({
     queryKey: ACCOUNTS_KEY,
     queryFn: () => codeBuddySdkApi.listAccounts(),
-    staleTime: 15_000,
+    staleTime: 0,
+    refetchInterval: 5000,
   });
   const [pollingState, setPollingState] = useState<PollingState>("idle");
   const [authUrl, setAuthUrl] = useState<string | null>(null);
@@ -142,7 +143,10 @@ export function useCodeBuddySdkAuth() {
               setAuthUrl(progress.authUrl);
               void settingsApi
                 .openExternal(progress.authUrl)
-                .catch(() => undefined);
+                .catch(() => {
+                  if (generation === generationRef.current && !cancelled)
+                    setError("浏览器未能自动打开，请复制下方官方登录链接，在浏览器中打开。");
+                });
             }
             if (progress.error) {
               fail(progress.error);
@@ -170,6 +174,7 @@ export function useCodeBuddySdkAuth() {
       try {
         const next = await codeBuddySdkApi.removeAccount(accountId);
         queryClient.setQueryData(ACCOUNTS_KEY, next);
+        await queryClient.invalidateQueries({ queryKey: ACCOUNTS_KEY });
         return true;
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));

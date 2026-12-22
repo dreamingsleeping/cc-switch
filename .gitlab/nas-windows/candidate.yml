@@ -34,8 +34,9 @@ nas_windows_frontend:
     - corepack prepare pnpm@10.12.3 --activate
     - pnpm install --frozen-lockfile --prefer-offline --store-dir .pnpm-store
     - pnpm build:renderer
+    - node .gitlab/nas-windows/collect_frontend_licenses.mjs node_modules nas-licenses/frontend
   artifacts:
-    paths: [dist/]
+    paths: [dist/, nas-licenses/frontend/]
     expire_in: 1 day
 
 nas_windows_frontend_tests:
@@ -93,7 +94,7 @@ nas_windows_compile_402:
       artifacts: false
   script: [sh .gitlab/nas-windows/package.sh]
   artifacts:
-    paths: [nas-msi-properties.txt, nas-package-manifest.json]
+    paths: [nas-msi-properties.txt, nas-package-manifest.json, nas-license-verification.json]
     expire_in: 7 days
 
 nas_windows_package:

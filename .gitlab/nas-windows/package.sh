@@ -16,6 +16,10 @@ tar --exclude='./.git' --exclude='./nas-build' -cf - . | tar -xf - -C /work/sour
 mkdir -p /work/source/src-tauri/target/x86_64-pc-windows-msvc/release
 cp "$EXE_INPUT/cc-switch.exe" /work/source/src-tauri/target/x86_64-pc-windows-msvc/release/cc-switch.exe
 python3 .gitlab/nas-windows/package_io.py stage /work/source
+mkdir -p /work/source/src-tauri/distribution-licenses/frontend /work/source/src-tauri/distribution-licenses/rust
+cp -a nas-licenses/frontend/. /work/source/src-tauri/distribution-licenses/frontend/
+cp -a nas-build/licenses-rust/. /work/source/src-tauri/distribution-licenses/rust/
+python3 .gitlab/nas-windows/collect_licenses.py /work/source/src-tauri/qoder-sidecar.zip /work/source/src-tauri/distribution-licenses/sdk
 V=$(python3 -c 'import json;print(json.load(open("package.json"))["version"])')
 mkdir -m 700 /tmp/wine-runtime
 Xvfb :99 -screen 0 1024x768x24 -nolisten tcp >/tmp/xvfb.log 2>&1 &
@@ -69,6 +73,8 @@ SIDECAR=$(find /work/msi-payload -name qoder-sidecar.zip -type f)
 test -n "$EXE" && test -n "$SIDECAR"
 cmp "$EXE" "$RELEASE/cc-switch.exe"
 cmp "$SIDECAR" /work/source/src-tauri/qoder-sidecar.zip
+python3 "$CI_PROJECT_DIR/.gitlab/nas-windows/verify_installer_licenses.py" /work/source "$(dirname "$EXE")" > "$CI_PROJECT_DIR/nas-license-verification.json"
+cat "$CI_PROJECT_DIR/nas-license-verification.json"
 sha256sum "$EXE" "$SIDECAR" "$MSI"
 CANDIDATE="$RELEASE/bundle/msi/CC-Switch_${V}_x64_en-US.msi"
 mv "$MSI" "$CANDIDATE"

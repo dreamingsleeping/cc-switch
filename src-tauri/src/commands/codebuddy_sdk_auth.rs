@@ -10,6 +10,8 @@ use tokio::sync::{oneshot, watch, Mutex};
 use tokio::time::{timeout, Instant};
 
 use crate::qoder_gateway::QoderGateway;
+use crate::commands::workbuddy_account::WorkBuddyAccountState;
+use crate::services::workbuddy_account::{WorkBuddyAccount, WorkBuddyEdition};
 
 const LOGIN_TIMEOUT: Duration = Duration::from_secs(330);
 const CREDENTIAL_PREFIX: &str = "CCSwitch/CodeBuddySdk/v1/";
@@ -29,6 +31,12 @@ pub struct CodeBuddySdkAccount {
     pub enterprise_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enterprise: Option<String>,
+    #[serde(default)]
+    pub region_verified: bool,
+    #[serde(default)]
+    pub sdk_ready: bool,
+    #[serde(default)]
+    pub source: String,
 }
 
 #[derive(Debug, Default, Clone, Serialize)]
@@ -111,10 +119,12 @@ fn read_accounts(dir: &Path) -> Result<Vec<CodeBuddySdkAccount>, String> {
             Ok(text) => text,
             Err(_) => continue,
         };
-        let Ok(account) = serde_json::from_str::<CodeBuddySdkAccount>(&text) else { continue; };
+        let Ok(mut account) = serde_json::from_str::<CodeBuddySdkAccount>(&text) else { continue; };
         if account.id != name || account_id_for(&account.region, &account.user_id).as_deref() != Ok(name) {
             continue;
         }
+        account.sdk_ready = account.region_verified;
+        account.source = "sdk".into();
         accounts.push(account);
     }
     accounts.sort_by(|a, b| b.authenticated_at.cmp(&a.authenticated_at).then_with(|| a.id.cmp(&b.id)));
@@ -192,7 +202,11 @@ fn delete_token(_account_id: &str) -> Result<(), String> {
 }
 
 fn login_error_message(error_type: &str, code: Option<&str>) -> String {
+    if code == Some("CODEBUDDY_AUTH_INTERACTIVE_REQUIRED") {
+        return "登录组件返回了旧登录态，尚未完成所选地区的网页授权，请重新登录".into();
+    }
     match error_type {
+        "initialization_timeout" => "官方登录组件初始化超时，尚未取得授权地址；请检查所选地区网络后重试".into(),
         "timeout" => "CodeBuddy 登录超时，请重试".into(),
         "cancelled" => "CodeBuddy 登录已取消".into(),
         "network_error" => "CodeBuddy 登录网络失败，请检查网络后重试".into(),
@@ -203,6 +217,18 @@ fn login_error_message(error_type: &str, code: Option<&str>) -> String {
             None => "CodeBuddy 登录启动失败".into(),
         },
     }
+}
+
+async fn stop_login_child(child: &mut tokio::process::Child) {
+    #[cfg(target_os = "windows")]
+    if let Some(pid) = child.id() {
+        let mut kill = Command::new("taskkill");
+        kill.args(["/PID", &pid.to_string(), "/T", "/F"])
+            .creation_flags(0x08000000).stdout(Stdio::null()).stderr(Stdio::null());
+        let _ = timeout(Duration::from_secs(5), kill.status()).await;
+    }
+    let _ = child.kill().await;
+    let _ = child.wait().await;
 }
 
 async fn run_login(
@@ -251,13 +277,11 @@ async fn run_login(
     let outcome = loop {
         tokio::select! {
             _ = &mut cancel => {
-                let _ = child.kill().await;
-                let _ = child.wait().await;
+                stop_login_child(&mut child).await;
                 break Err("CodeBuddy 登录已取消".to_string());
             }
             _ = &mut deadline => {
-                let _ = child.kill().await;
-                let _ = child.wait().await;
+                stop_login_child(&mut child).await;
                 break Err("CodeBuddy 登录超时，请重试".to_string());
             }
             line = lines.next_line(), if reading => {
@@ -265,7 +289,7 @@ async fn run_login(
                     Ok(Some(line)) => {
                         total += line.len();
                         if total > 96 * 1024 {
-                            let _ = child.kill().await;
+                            stop_login_child(&mut child).await;
                             break Err("CodeBuddy 登录输出异常".to_string());
                         }
                         let Ok(event) = serde_json::from_str::<serde_json::Value>(&line) else { continue; };
@@ -305,6 +329,9 @@ async fn run_login(
                                     authenticated_at: chrono::Utc::now().timestamp(),
                                     enterprise_id: safe_text(account_payload.get("enterpriseId"), 128),
                                     enterprise: safe_text(account_payload.get("enterprise"), 256),
+                                    region_verified: true,
+                                    sdk_ready: true,
+                                    source: "sdk".into(),
                                 };
                                 let _guard = accounts.lock().await;
                                 if let Err(error) = save_token(&account_id, token) {
@@ -345,8 +372,7 @@ async fn run_login(
             }
         }
     };
-    let _ = child.kill().await;
-    let _ = child.wait().await;
+    stop_login_child(&mut child).await;
     let _ = flow_id;
     let _ = std::fs::remove_dir_all(&profile);
     outcome
@@ -363,7 +389,7 @@ pub async fn codebuddy_sdk_start_login(
         return Err("CodeBuddy 地区无效".into());
     }
     let root = gateway.sidecar_root().await?;
-    let runner = root.join("runtime/audit-tools/node_modules/bun/bin/bun.exe");
+    let runner = root.join("runtime/node-tools/node_modules/node/bin/node.exe");
     let script = root.join("scripts/codebuddy_sdk_login.mjs");
     if !runner.is_file() || !script.is_file() {
         return Err("未找到随附的 CodeBuddy SDK 登录组件".into());
@@ -444,10 +470,38 @@ pub async fn codebuddy_sdk_cancel_login(
     Ok(())
 }
 
+fn merge_workbuddy_accounts(accounts: &mut Vec<CodeBuddySdkAccount>, workbuddy: Vec<WorkBuddyAccount>) -> Result<(), String> {
+    for account in workbuddy {
+        let region = account.edition.as_str();
+        let user_id = if account.edition == WorkBuddyEdition::Global {
+            account.id.strip_prefix("ai:").unwrap_or(&account.id)
+        } else { &account.id };
+        let id = account_id_for(region, user_id)?;
+        if let Some(existing) = accounts.iter_mut().find(|item| item.id == id) {
+            if !existing.region_verified {
+                existing.source = "workbuddy".into();
+                existing.user_nickname = account.label();
+            }
+            continue;
+        }
+        accounts.push(CodeBuddySdkAccount {
+            id, region: region.into(), user_id: user_id.into(), user_name: String::new(),
+            user_nickname: account.label(), authenticated_at: account.captured_at,
+            enterprise_id: None, enterprise: None, region_verified: false, sdk_ready: false,
+            source: "workbuddy".into(),
+        });
+    }
+    Ok(())
+}
+
 #[tauri::command]
-pub fn codebuddy_sdk_list_accounts(app: tauri::AppHandle) -> Result<Vec<CodeBuddySdkAccount>, String> {
+pub fn codebuddy_sdk_list_accounts(app: tauri::AppHandle, workbuddy: State<'_, WorkBuddyAccountState>) -> Result<Vec<CodeBuddySdkAccount>, String> {
     let dir = accounts_dir(&app)?;
-    read_accounts(&dir)
+    let mut accounts = read_accounts(&dir)?;
+    for edition in WorkBuddyEdition::ALL {
+        merge_workbuddy_accounts(&mut accounts, workbuddy.0.list_for(edition))?;
+    }
+    Ok(accounts)
 }
 
 #[tauri::command]
@@ -510,10 +564,33 @@ mod tests {
 
     #[test]
     fn codebuddy_sdk_errors_are_fixed_messages() {
+        assert!(login_error_message("initialization_timeout", None).contains("尚未取得授权地址"));
+        assert!(login_error_message("auth_failed", Some("CODEBUDDY_AUTH_INTERACTIVE_REQUIRED")).contains("旧登录态"));
         assert!(login_error_message("cancelled", None).contains("取消"));
         assert!(login_error_message("timeout", None).contains("超时"));
         assert!(login_error_message("start_failed", Some("CODEBUDDY_SDK_SOURCE_CHANGED")).contains("CODEBUDDY_SDK_SOURCE_CHANGED"));
         assert!(!login_error_message("start_failed", Some("secret=abc")).contains("secret"));
         assert!(valid_region("cn") && valid_region("global") && !valid_region("cn-b"));
+    }
+
+    #[test]
+    fn workbuddy_collected_accounts_ignore_provider_added_state_and_keep_regions() {
+        use super::*;
+        let fixture = |edition, id: &str| WorkBuddyAccount {
+            id: id.into(), edition, kind: None, nickname: Some("fixture".into()), plan: None,
+            expires_at: None, refresh_expires_at: None, added_at: 1, captured_at: 2, expired: false,
+        };
+        let mut accounts = Vec::new();
+        merge_workbuddy_accounts(&mut accounts, vec![fixture(WorkBuddyEdition::Cn,"u1"),fixture(WorkBuddyEdition::Cn,"u2"),fixture(WorkBuddyEdition::Global,"ai:u1")]).unwrap();
+        assert_eq!(accounts.len(), 3);
+        assert_eq!(accounts.iter().filter(|a| a.region == "cn").count(), 2);
+        assert_eq!(accounts.iter().filter(|a| a.region == "global").count(), 1);
+        assert!(accounts.iter().all(|a| !a.sdk_ready && a.source == "workbuddy"));
+        let id = account_id_for("global","u1").unwrap();
+        let global = accounts.iter_mut().find(|a| a.id == id).unwrap();
+        global.region_verified = true; global.sdk_ready = true; global.source = "sdk".into();
+        merge_workbuddy_accounts(&mut accounts, vec![fixture(WorkBuddyEdition::Global,"ai:u1")]).unwrap();
+        assert_eq!(accounts.len(), 3);
+        assert!(accounts.iter().find(|a| a.id == id).unwrap().sdk_ready);
     }
 }

@@ -50,6 +50,7 @@ export const CodeBuddySdkAuthSection: React.FC<
 }) => {
   const { t, i18n } = useTranslation();
   const [selectedRegion, setRegion] = useState<CodeBuddySdkRegion>("cn");
+  const [pendingAccountId, setPendingAccountId] = useState<string | null>(null);
   const region = fixedRegion ?? selectedRegion;
   const [removeTarget, setRemoveTarget] =
     React.useState<ManagedAccountRemoveTarget | null>(null);
@@ -71,11 +72,14 @@ export const CodeBuddySdkAuthSection: React.FC<
     reloadingGateway,
   } = useCodeBuddySdkAuth();
   const resolvedMode = mode ?? (onAccountSelect ? "select" : "manage");
-  const accounts = fixedRegion
-    ? allAccounts.filter((account) => account.region === fixedRegion)
-    : allAccounts;
+  const accounts = allAccounts.filter((account) =>
+    (account.region === "cn" || account.region === "global")
+    && account.id.startsWith(`cb-${account.region}-`)
+    && (!fixedRegion || (account.region === fixedRegion
+      && (account.regionVerified || account.source === "workbuddy"))));
+  const pendingAccount = accounts.find((account) => account.id === pendingAccountId);
   const busy = starting || pollingState === "polling";
-  const gatewayControl = accounts.length > 0 ? (
+  const gatewayControl = accounts.some((account) => account.sdkReady) ? (
     <div className="space-y-2 text-xs text-fg-2">
       <p>登录与删除账号只保存配置。请先结束现有请求，再加载账号并获取模型目录。</p>
       <Button type="button" variant="outline" size="compact" disabled={busy || reloadingGateway}
@@ -90,8 +94,14 @@ export const CodeBuddySdkAuthSection: React.FC<
     if (!completedAccountId || (fixedRegion && !completedAccountId.startsWith(`cb-${fixedRegion}-`))) return;
     if (lastCompletedRef.current === completedAccountId) return;
     lastCompletedRef.current = completedAccountId;
+    setPendingAccountId(null);
     onAccountSelect?.(completedAccountId);
   }, [completedAccountId, fixedRegion, onAccountSelect]);
+
+  useEffect(() => {
+    if (isStatusSuccess && selectedAccountId && !accounts.some((account) =>
+      account.id === selectedAccountId && account.sdkReady)) onAccountSelect?.(null);
+  }, [isStatusSuccess, selectedAccountId, accounts, onAccountSelect]);
 
   const handleRemove = async (accountId: string) => {
     const removed = await removeAccount(accountId);
@@ -134,7 +144,8 @@ export const CodeBuddySdkAuthSection: React.FC<
             : null,
         ].filter(Boolean),
         isDefault: false,
-        needsReauth: false,
+        needsReauth: !account.sdkReady,
+        removeDisabledReason: account.source === "workbuddy" ? "此账号来自 WorkBuddy 授权中心，请在 WorkBuddy 账号管理中移除。" : undefined,
         users: [],
       };
     });
@@ -177,6 +188,7 @@ export const CodeBuddySdkAuthSection: React.FC<
             starting,
             polling: pollingState === "polling",
             pollingState,
+            pendingNote: authUrl ? undefined : "正在初始化官方登录组件，获取授权地址…",
             deviceCode: authUrl
               ? { user_code: "", verification_uri: authUrl }
               : null,
@@ -222,7 +234,7 @@ export const CodeBuddySdkAuthSection: React.FC<
         <Label>{t("codebuddySdk.authStatus", "WorkBuddy／CodeBuddy 官方 SDK 登录")}</Label>
         <Badge variant={accounts.length > 0 ? "default" : "secondary"}>
           {accounts.length > 0
-            ? t("codebuddySdk.accountCount", "{{count}} 个已登录账号", { count: accounts.length })
+            ? `${accounts.length} 个授权账号`
             : t("codebuddySdk.notAuthenticated", "未登录")}
         </Badge>
       </div>
@@ -230,17 +242,19 @@ export const CodeBuddySdkAuthSection: React.FC<
       {accounts.length > 0 ? (
         <select
           aria-label="选择 SDK 账号"
-          value={accounts.some((account) => account.id === selectedAccountId) ? selectedAccountId ?? "" : ""}
+          value={pendingAccount?.id ?? (accounts.some((account) => account.id === selectedAccountId && account.sdkReady) ? selectedAccountId ?? "" : "")}
           disabled={busy}
-          onChange={(event) =>
-            onAccountSelect?.(event.target.value || null)
-          }
+          onChange={(event) => {
+            const account = accounts.find((item) => item.id === event.target.value);
+            setPendingAccountId(account && !account.sdkReady ? account.id : null);
+            onAccountSelect?.(account?.sdkReady ? account.id : null);
+          }}
           className="h-9 w-full rounded border border-border bg-surface px-2 text-sm text-fg-1"
         >
           <option value="">{t("codebuddySdk.selectAccount", "请选择已登录的 SDK 账号")}</option>
           {accounts.map((account) => (
             <option key={account.id} value={account.id}>
-              {regionLabel(account.region)} · {accountLabel(account)}
+              {regionLabel(account.region)} · {accountLabel(account)}{account.sdkReady ? "" : "（需 SDK 网页授权）"}
             </option>
           ))}
         </select>
@@ -248,6 +262,10 @@ export const CodeBuddySdkAuthSection: React.FC<
         <p className="m-0 text-xs text-fg-2">
           {t("codebuddySdk.hint", "尚未登录。选择地区后点击下方按钮，在浏览器完成官方授权。")}
         </p>
+      )}
+
+      {pendingAccount && !pendingAccount.sdkReady && (
+        <p className="m-0 text-xs text-fg-2">此账号已在 WorkBuddy 授权中心收录，无需在 WorkBuddy 页面点击添加。首次用于 SDK，请点击下方按钮完成该地区的官方网页授权。</p>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
@@ -266,7 +284,7 @@ export const CodeBuddySdkAuthSection: React.FC<
           variant="outline"
           size="compact"
           disabled={busy}
-          onClick={() => startLogin(region)}
+          onClick={() => startLogin(pendingAccount?.region === "cn" || pendingAccount?.region === "global" ? pendingAccount.region : region)}
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
           {accounts.length > 0
@@ -284,7 +302,7 @@ export const CodeBuddySdkAuthSection: React.FC<
         <div className="space-y-2 rounded border bg-subtle p-3 text-xs text-fg-2">
           <div className="flex items-center gap-2">
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            {t("codebuddySdk.waiting", "等待官方网页授权完成…")}
+            {authUrl ? t("codebuddySdk.waiting", "等待官方网页授权完成…") : "正在初始化官方登录组件，获取授权地址…"}
           </div>
           {authUrl && (
             <div className="flex flex-wrap items-center gap-2">
@@ -304,6 +322,7 @@ export const CodeBuddySdkAuthSection: React.FC<
               </Button>
             </div>
           )}
+          {error && <p className="m-0 text-danger-text">{error}</p>}
           <Button type="button" variant="ghost" size="compact" onClick={cancelAuth}>
             {t("common.cancel", "取消")}
           </Button>
@@ -324,7 +343,7 @@ export const CodeBuddySdkAuthSection: React.FC<
         </div>
       )}
 
-      {accounts.length > 0 && selectedAccountId && (
+      {accounts.some((account) => account.id === selectedAccountId && account.source === "sdk") && selectedAccountId && (
         <div className="text-right">
           <Button
             type="button"

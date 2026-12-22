@@ -1991,6 +1991,7 @@ function ProviderFormFull({
         !codeBuddySdkAccounts.some(
           (account) =>
             account.id === selectedCodeBuddySdkAccountId &&
+            account.sdkReady && account.regionVerified &&
             (!codeBuddySdkRegion || account.region === codeBuddySdkRegion),
         )
       ) {

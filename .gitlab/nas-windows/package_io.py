@@ -47,20 +47,18 @@ def upload(path):
 
 def stage(source):
     source = Path(source)
-    workflow = (source / ".github/workflows/release-runqu.yml").read_text(encoding="utf-8")
-    version = re.search(r"gh release download runqu-build-inputs-([0-9.]+-r[0-9]+)\s", workflow)
-    expected = re.search(r"-ArchiveSha256 ([a-fA-F0-9]{64})", workflow)
-    if not version or not expected or not version.group(1).startswith(VERSION + "-r"):
-        raise RuntimeError("Reviewed sidecar version/hash missing from the release workflow")
+    pin = json.loads((source / ".gitlab/nas-windows/sidecar-input.json").read_text(encoding="utf-8"))
+    version, checksum = pin["version"], pin["sha256"]
+    if not isinstance(version, str) or not re.fullmatch(re.escape(VERSION) + r"-r[0-9]+", version) or not isinstance(checksum, str) or not re.fullmatch(r"[a-f0-9]{64}", checksum):
+        raise RuntimeError("Reviewed NAS sidecar version/hash missing")
     archive = source / "src-tauri/qoder-sidecar.zip"
-    checksum = expected.group(1).lower()
     cache = Path("/work/cache/sidecars")
     cache.mkdir(parents=True, exist_ok=True)
     cached = cache / (checksum + ".zip")
     if not cached.is_file() or digest(cached) != checksum:
         temporary = cache / (checksum + f".{os.getpid()}.tmp")
         try:
-            download("runqu-build-inputs", version.group(1), "qoder-sidecar.zip", temporary)
+            download("runqu-build-inputs", version, "qoder-sidecar.zip", temporary)
             if digest(temporary) != checksum:
                 raise RuntimeError("Reviewed sidecar SHA-256 mismatch")
             temporary.replace(cached)
