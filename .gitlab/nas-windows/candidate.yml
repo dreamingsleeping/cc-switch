@@ -21,7 +21,7 @@
 nas_windows_frontend:
   extends: .nas_windows_candidate
   stage: nas-frontend
-  tags: [ccswitch-nas-compile]
+  tags: [ccswitch-nas-compile-402]
   image: {name: 'nas-distributed/ccswitch-node:20.20.2', entrypoint: [''], pull_policy: if-not-present}
   needs: []
   script:
