@@ -1,3 +1,15 @@
+## 润趣特别版 / Runqu Edition
+
+本仓库是 CC Switch 的润趣维护分支，保留上游介绍与原有功能。特别版在现有 Codex 聚合入口中增加 Qoder 订阅 SDK Gateway、WorkBuddy／CodeBuddy TS SDK 接入及官方登录，复用授权中心，按国内／国际账号隔离凭据和运行目录；工具执行与审批仍由 Codex 负责。另含账号编号复用、额度耗尽提示、用量回传、GitHub 更新及多 NAS 构建发布支持。
+
+已发布功能与待验能力以各版本说明为准：国内 SDK 已有独立真实调用和工具往返证据；国际独立入口正在交付登录测试，尚不能宣称国际真实调用已验收。**额度消耗尚未与 Qoder 原版进行同条件、同目标对比，不承诺更省额度。**
+
+**[特别版下载与版本说明](https://github.com/dreamingsleeping/cc-switch/releases) · [许可范围 / Licensing](LICENSING.md) · [润趣原创 MITNC-1.0](LICENSE-MITNC-1.0) · [上游 MIT](LICENSE)**
+
+润趣拥有版权的原创新增及修改部分，从本次修订起按 MITNC-1.0 发布；上游、第三方及此前已授出的许可保留。MITNC 中的 NC 指 NO CLAUDE，并非禁止商用；它包含特定主体限制，不应将整个仓库称作纯 MIT 或无附加限制的标准开源授权。
+
+---
+
 <div align="center">
 
 # CC Switch
@@ -617,4 +629,4 @@ CC_SWITCH_DISABLE_GPU=1 ./CC-Switch-*.AppImage
 
 上游 CC Switch 依照 [MIT 许可证](LICENSE) 发布，版权归 Jason Young。
 
-从本次修订开始，[`.gitlab/nas-windows/`](.gitlab/nas-windows/) 中 `candidate.yml`、`compile.sh`、`package.sh`、`package_io.py`、`sign.mjs` 由润趣维护方原创的部分按 [`LICENSE-MITNC-1.0`](LICENSE-MITNC-1.0) 发布。第三方材料和此前已授出的权利继续适用各自原有的许可证。
+从本次修订开始，所有润趣维护方拥有版权且有权授权的原创新增及修改部分（不仅限于 NAS 构建文件）按 [MITNC-1.0](LICENSE-MITNC-1.0) 发布；适用范围及边界见 [LICENSING.md](LICENSING.md)。上游、第三方材料及此前已授出的权利保留各自原有许可。
