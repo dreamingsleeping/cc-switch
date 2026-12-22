@@ -12,7 +12,7 @@
       "pull_policy": "if-not-present"
     },
     "tags": [
-      "nas-distributed-devnas"
+      "nas-distributed-nas1615"
     ],
     "needs": [],
     "variables": {
@@ -57,7 +57,7 @@
       "pull_policy": "if-not-present"
     },
     "tags": [
-      "nas-distributed-devnas"
+      "nas-distributed-nas1615"
     ],
     "needs": [],
     "variables": {
