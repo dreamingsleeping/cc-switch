@@ -36,3 +36,4 @@ src-tauri/qoder-sidecar/
 src-tauri/qoder-sidecar.zip
 src-tauri/qoder-sidecar.zip.*
 src-tauri/wix/qoder-sidecar.generated.wxs
+src-tauri/wix/distribution-licenses.generated.wxs

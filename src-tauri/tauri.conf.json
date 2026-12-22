@@ -61,8 +61,9 @@
     "windows": {
       "wix": {
         "template": "wix/per-user-main.wxs",
-        "fragmentPaths": ["wix/qoder-sidecar.generated.wxs"],
-        "componentRefs": ["QoderSidecarArchive"]
+        "fragmentPaths": ["wix/qoder-sidecar.generated.wxs", "wix/distribution-licenses.generated.wxs"],
+        "componentRefs": ["QoderSidecarArchive"],
+        "componentGroupRefs": ["DistributionLicenses"]
       }
     },
     "macOS": {

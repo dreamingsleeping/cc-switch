@@ -34,6 +34,7 @@ wineboot --init
 winecfg -v win10
 wine cmd /c echo WINE_CONSOLE_OK
 wine /ci-tools/windows-node/node.exe --version
+wine /ci-tools/windows-node/node.exe 'Z:\work\source\scripts\stage-distribution-licenses.mjs'
 wine cmd /c 'Z:\ci-tools\windows-node\node.exe Z:\tmp\tauri-cli\package\tauri.js --version > Z:\tmp\tauri-version.txt 2>&1' || { cat /tmp/tauri-version.txt; exit 1; }
 cat /tmp/tauri-version.txt
 LOCALAPPDATA_WIN=$(wine cmd /c echo %LOCALAPPDATA% | tr -d '\r')
@@ -54,7 +55,7 @@ else
   # candidate build. Native ICE validation is still required for release.
   grep -F 'LGHT0216 : An unexpected Win32 exception with error code 0x65B' /work/bundle-output.log
   cd "$RELEASE/wix/x64"
-  test -s main.wixobj && test -s qoder-sidecar.generated.wixobj && test -s locale.wxl
+  test -s main.wixobj && test -s qoder-sidecar.generated.wixobj && test -s distribution-licenses.generated.wixobj && test -s locale.wxl
   mkdir -p /work/wix-temp-link
   wine cmd /d /c 'cd /d Z:\work\source\src-tauri\target\x86_64-pc-windows-msvc\release\wix\x64&& set TEMP=Z:\work\wix-temp-link&& set TMP=Z:\work\wix-temp-link&& set WIX_TEMP=Z:\work\wix-temp-link&& Z:\tmp\wix\light.exe -o output.msi -cultures:en-us -loc locale.wxl -ext Z:\tmp\wix\WixUIExtension.dll -ext Z:\tmp\wix\WixUtilExtension.dll -sval *.wixobj > Z:\work\wix-link-output.log 2>&1' || { cat /work/wix-link-output.log; exit 1; }
   cat /work/wix-link-output.log

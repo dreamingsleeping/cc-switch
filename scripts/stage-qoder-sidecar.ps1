@@ -91,3 +91,5 @@ $wxsTemplate = @'
 $generatedWxs = Join-Path $tauriRoot 'wix\qoder-sidecar.generated.wxs'
 [IO.File]::WriteAllText($generatedWxs, $wxsTemplate.Replace('__SOURCE__', $escapedZip), [Text.UTF8Encoding]::new($false))
 Write-Output ('QODER_SIDECAR_STAGED archive=' + $zip)
+& node (Join-Path $PSScriptRoot 'stage-distribution-licenses.mjs')
+if ($LASTEXITCODE -ne 0) { throw 'DISTRIBUTION_LICENSE_STAGE_FAILED' }
