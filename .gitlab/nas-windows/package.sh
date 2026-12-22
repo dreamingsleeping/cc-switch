@@ -34,7 +34,8 @@ wineboot --init
 winecfg -v win10
 wine cmd /c echo WINE_CONSOLE_OK
 wine /ci-tools/windows-node/node.exe --version
-wine /ci-tools/windows-node/node.exe 'Z:\work\source\scripts\stage-distribution-licenses.mjs'
+wine cmd /c 'Z:\ci-tools\windows-node\node.exe Z:\work\source\scripts\stage-distribution-licenses.mjs > Z:\work\license-stage-output.log 2>&1' || { cat /work/license-stage-output.log; exit 1; }
+cat /work/license-stage-output.log
 wine cmd /c 'Z:\ci-tools\windows-node\node.exe Z:\tmp\tauri-cli\package\tauri.js --version > Z:\tmp\tauri-version.txt 2>&1' || { cat /tmp/tauri-version.txt; exit 1; }
 cat /tmp/tauri-version.txt
 LOCALAPPDATA_WIN=$(wine cmd /c echo %LOCALAPPDATA% | tr -d '\r')
