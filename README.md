@@ -615,4 +615,6 @@ For development setup, pre-submit checks, and architecture notes, see [CONTRIBUT
 
 ## License
 
-MIT © Jason Young
+Upstream CC Switch is distributed under the [MIT License](LICENSE), © Jason Young.
+
+The Runqu-authored portions of `candidate.yml`, `compile.sh`, `package.sh`, `package_io.py`, and `sign.mjs` in [`.gitlab/nas-windows/`](.gitlab/nas-windows/) are licensed under [`LICENSE-MITNC-1.0`](LICENSE-MITNC-1.0) for distributions from this revision onward. Third-party material and rights granted in prior distributions retain their applicable licenses.

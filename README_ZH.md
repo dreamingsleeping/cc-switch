@@ -615,4 +615,6 @@ CC_SWITCH_DISABLE_GPU=1 ./CC-Switch-*.AppImage
 
 ## License
 
-MIT © Jason Young
+上游 CC Switch 依照 [MIT 许可证](LICENSE) 发布，版权归 Jason Young。
+
+从本次修订开始，[`.gitlab/nas-windows/`](.gitlab/nas-windows/) 中 `candidate.yml`、`compile.sh`、`package.sh`、`package_io.py`、`sign.mjs` 由润趣维护方原创的部分按 [`LICENSE-MITNC-1.0`](LICENSE-MITNC-1.0) 发布。第三方材料和此前已授出的权利继续适用各自原有的许可证。
