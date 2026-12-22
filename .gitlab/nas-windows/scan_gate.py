@@ -1,6 +1,7 @@
 import json
 import os
 import subprocess
+import re
 from pathlib import Path
 
 # Reviewed upstream CC Switch v4.0.60. Update only after reviewing an upstream merge.
@@ -8,8 +9,20 @@ UPSTREAM = "4e9fb3075fa6bd495bbe9da040d85c5f4272f38b"
 NONBLOCKING_SAST = {"info", "informational", "low", "medium"}
 
 
-def git(*args):
-    return subprocess.check_output(["git", *args])
+def git_blob(revision, path):
+    if revision not in (UPSTREAM, "HEAD") or not isinstance(path, str) or not path or any(c in path for c in "\r\n\x00"):
+        raise ValueError("Invalid repository object reference")
+    # References go over stdin; the executable and argument vector are fixed.
+    reference = (revision + ":" + path + "\n").encode("utf-8")
+    result = subprocess.check_output(["git", "cat-file", "--batch"], input=reference, timeout=30)
+    header, _, payload = result.partition(b"\n")
+    fields = header.split()
+    if len(fields) != 3 or fields[1] != b"blob":
+        raise ValueError("Repository blob unavailable")
+    size = int(fields[2])
+    if len(payload) != size + 1:
+        raise ValueError("Incomplete repository blob")
+    return payload[:size]
 
 
 def upstream_commit(commit):
@@ -18,6 +31,7 @@ def upstream_commit(commit):
     return subprocess.run(
         ["git", "merge-base", "--is-ancestor", commit, UPSTREAM],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        timeout=30,
     ).returncode == 0
 
 
@@ -33,14 +47,20 @@ def is_upstream(finding, kind):
     # A modified file remains in scope, including alerts spanning old/new code.
     # Exempt only byte-identical upstream files.
     try:
-        return git("show", UPSTREAM + ":" + path) == git("show", "HEAD:" + path)
-    except subprocess.CalledProcessError:
+        return git_blob(UPSTREAM, path) == git_blob("HEAD", path)
+    except (subprocess.CalledProcessError, ValueError):
         return False
 
 
 def main():
     revision = os.environ["CI_COMMIT_SHA"]
-    if git("rev-parse", "HEAD").decode().strip() != revision or not upstream_commit(UPSTREAM) or subprocess.run(["git", "merge-base", "--is-ancestor", UPSTREAM, revision]).returncode != 0:
+    if not re.fullmatch(r"[a-f0-9]{40}", revision):
+        raise ValueError("Invalid CI revision")
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], timeout=30).decode().strip()
+    missing_ancestors = subprocess.check_output(
+        ["git", "rev-list", "--stdin"], input=(UPSTREAM + "\n^HEAD\n").encode("ascii"), timeout=30
+    )
+    if head != revision or not upstream_commit(UPSTREAM) or missing_ancestors.strip():
         raise ValueError("Missing verified upstream history")
     summary = {"revision": revision, "upstream": UPSTREAM, "gitlab": {}}
     for filename, kind in (
