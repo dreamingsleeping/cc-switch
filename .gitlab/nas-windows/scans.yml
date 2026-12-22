@@ -57,7 +57,7 @@
       "pull_policy": "if-not-present"
     },
     "tags": [
-      "nas-distributed-nas1615"
+      "nas-distributed-nas402"
     ],
     "needs": [],
     "variables": {
