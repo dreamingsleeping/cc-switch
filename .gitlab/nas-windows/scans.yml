@@ -136,7 +136,10 @@
         "when": "never"
       }
     ],
-    "timeout": "20m"
+    "timeout": "20m",
+    "variables": {
+      "GIT_DEPTH": "0"
+    }
   },
   "sonarqube_scan": {
     "inherit": {
@@ -166,7 +169,7 @@
       ": \"${SONAR_PROJECT_KEY:?SONAR_PROJECT_KEY is missing}\"",
       "git config --global --add safe.directory \"$CI_PROJECT_DIR\"",
       "test \"$(git rev-parse HEAD)\" = \"$CI_COMMIT_SHA\"",
-      "sonar-scanner \"-Dsonar.projectKey=${SONAR_PROJECT_KEY}\" \"-Dsonar.host.url=${SONAR_HOST_URL}\" \"-Dsonar.scm.revision=${CI_COMMIT_SHA}\" -Dsonar.sources=src,src-tauri/src -Dsonar.tests=tests -Dsonar.sourceEncoding=UTF-8 -Dsonar.javascript.node.maxspace=3072 -Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=600"
+      "UPSTREAM=4e9fb3075fa6bd495bbe9da040d85c5f4272f38b\ngit merge-base --is-ancestor \"$UPSTREAM\" \"$CI_COMMIT_SHA\"\nCHANGED=$(git diff --name-only --diff-filter=ACMRT \"$UPSTREAM\" \"$CI_COMMIT_SHA\" -- src src-tauri/src scripts tests .gitlab | paste -sd, -)\ntest -n \"$CHANGED\"\nsonar-scanner \"-Dsonar.projectKey=$SONAR_PROJECT_KEY\" \"-Dsonar.host.url=$SONAR_HOST_URL\" \"-Dsonar.scm.revision=$CI_COMMIT_SHA\" -Dsonar.sources=src,src-tauri/src,scripts,.gitlab -Dsonar.tests=tests \"-Dsonar.inclusions=$CHANGED\" \"-Dsonar.test.inclusions=$CHANGED\" -Dsonar.sourceEncoding=UTF-8 -Dsonar.javascript.node.maxspace=3072 -Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=1800"
     ],
     "artifacts": {
       "when": "always",

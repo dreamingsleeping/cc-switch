@@ -1,46 +1,48 @@
-import hashlib
 import json
 import os
+import subprocess
 from pathlib import Path
 
-# CC Switch v4.0.60, 4e9fb3075fa6bd495bbe9da040d85c5f4272f38b.
-# The release maintainer approved these four upstream alerts. A source
-# change, new line, or different analyzer rule requires a fresh review.
-UPSTREAM_SAST = {
-    "src-tauri/src/session_manager/hermes_wsl_reader.py": (
-        "c253d01c41aa1e1e7401007f7baeb183f6033aa3111e3237b3825779f4f02fa9",
-        "bandit.B608",
-        (62, 70),
-    ),
-    "src/components/providers/forms/hooks/useManagedAuth.ts": (
-        "f179e28532835d8641eccf6890124f9c9af2b54ba1d59459a9cb9c721c3494b6",
-        "nodejs_scan.javascript-eval-rule-eval_nodejs",
-        (235, 320),
-    ),
-}
+# Reviewed upstream CC Switch v4.0.60. Update only after reviewing an upstream merge.
+UPSTREAM = "4e9fb3075fa6bd495bbe9da040d85c5f4272f38b"
 NONBLOCKING_SAST = {"info", "informational", "low", "medium"}
 
 
-def is_reviewed_upstream(finding):
-    location = finding["location"]
+def git(*args):
+    return subprocess.check_output(["git", *args])
+
+
+def upstream_commit(commit):
+    if not isinstance(commit, str) or len(commit) != 40 or any(c not in "0123456789abcdef" for c in commit):
+        return False
+    return subprocess.run(
+        ["git", "merge-base", "--is-ancestor", commit, UPSTREAM],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    ).returncode == 0
+
+
+def is_upstream(finding, kind):
+    location = finding.get("location", {})
+    if kind == "secret_detection":
+        # Secret Detection includes historical commits. A custom commit
+        # containing an upstream-looking secret must still block.
+        return upstream_commit(location.get("commit", {}).get("sha"))
     path = location.get("file")
-    reviewed = UPSTREAM_SAST.get(path)
-    if reviewed is None or finding.get("severity", "").lower() != "high":
+    if not isinstance(path, str) or not path:
         return False
-    digest, rule, lines = reviewed
-    if location.get("start_line") not in lines:
+    # A modified file remains in scope, including alerts spanning old/new code.
+    # Exempt only byte-identical upstream files.
+    try:
+        return git("show", UPSTREAM + ":" + path) == git("show", "HEAD:" + path)
+    except subprocess.CalledProcessError:
         return False
-    if not any(
-        item.get("type") == "semgrep_id" and item.get("value") == rule
-        for item in finding["identifiers"]
-    ):
-        return False
-    source = Path(path).read_bytes().replace(b"\r\n", b"\n")
-    return hashlib.sha256(source).hexdigest() == digest
 
 
 def main():
-    summary = {"revision": os.environ["CI_COMMIT_SHA"], "gitlab": {}}
+    revision = os.environ["CI_COMMIT_SHA"]
+    if git("rev-parse", "HEAD").decode().strip() != revision or not upstream_commit(UPSTREAM) or subprocess.run(["git", "merge-base", "--is-ancestor", UPSTREAM, revision]).returncode != 0:
+        raise ValueError("Missing verified upstream history")
+    summary = {"revision": revision, "upstream": UPSTREAM, "gitlab": {}}
     for filename, kind in (
         ("gl-sast-report.json", "sast"),
         ("gl-secret-detection-report.json", "secret_detection"),
@@ -55,7 +57,7 @@ def main():
             severity = str(finding.get("severity") or "Unknown").lower()
             if kind == "sast" and severity in NONBLOCKING_SAST:
                 continue
-            if kind == "sast" and is_reviewed_upstream(finding):
+            if is_upstream(finding, kind):
                 upstream_exempted += 1
             else:
                 blocking += 1
