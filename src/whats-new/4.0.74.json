@@ -1,0 +1,12 @@
+{
+  "version": "4.0.74",
+  "items": [
+    {
+      "type": "improve",
+      "zh": "撤销固定64K覆盖，保留用量统计；额度未与原版对比。",
+      "zh-TW": "撤销固定64K覆盖，保留用量统计；额度未与原版对比。",
+      "en": "Remove the fixed 64K override; retain usage reporting. Credits remain unbenchmarked.",
+      "ja": "固定64K制限を撤回し、使用量集計を維持。費用は未比較。"
+    }
+  ]
+}

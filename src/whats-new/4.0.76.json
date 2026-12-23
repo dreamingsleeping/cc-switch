@@ -1,0 +1,12 @@
+{
+  "version": "4.0.76",
+  "items": [
+    {
+      "type": "improve",
+      "zh": "增加国际SDK独立登录入口，真实调用待用户验收。",
+      "zh-TW": "增加国际SDK独立登录入口，真实调用待用户验收。",
+      "en": "Add separate Global SDK sign-in. Live inference awaits user acceptance.",
+      "ja": "国際SDKの独立ログインを追加。実際の呼び出しはユーザー検証待ち。"
+    }
+  ]
+}

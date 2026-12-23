@@ -29,7 +29,7 @@ vi.mock("sonner", () => ({
 
 const tMock = vi.fn((key: string) => key);
 vi.mock("react-i18next", () => ({
-  useTranslation: () => ({ t: tMock }),
+  useTranslation: () => ({ t: tMock, i18n: { resolvedLanguage: "en", language: "en" } }),
 }));
 
 vi.mock("@/components/theme-provider", () => ({

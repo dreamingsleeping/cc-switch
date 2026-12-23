@@ -49,7 +49,10 @@
     "collapse": "Collapse",
     "more": "More",
     "retry": "Retry",
-    "required": "required"
+    "required": "required",
+    "cn": "China",
+    "global": "Global",
+    "update": "Update"
   },
   "firstRunNotice": {
     "title": "Welcome to CC Switch",
@@ -4277,7 +4280,7 @@
   "backgroundTask": {
     "updateCheckFailed": {
       "title": "Couldn't check for CC Switch updates",
-      "description": "At startup CC Switch contacts dl.ccswitch.io (with github.com as a fallback) to look for a new version, and this time it failed: {{detail}}. Nothing else is affected; if your network or firewall blocks it, you can ignore this."
+      "description": "Could not check for CC Switch updates in the GitLab project package registry. Reason: {{detail}}."
     },
     "modelsDevSyncFailed": {
       "title": "Couldn't sync model pricing",
@@ -5565,7 +5568,8 @@
       "workbuddyHelp": "The official sign-in of the {{app}} desktop app. CC Switch can't sign in to {{app}} for you; it can only save the account {{app}} is signed in with (a snapshot of its sign-in files). To switch accounts, choose “Switch {{app}} to this account” in the account's … menu, or add the WorkBuddy Official Sign-in card linked to it in the provider list (only one official card is added at a time). Snapshots only work on this computer and are not synced.",
       "claudeHelpTerminal": "Official Claude Code subscription accounts (Pro / Max / Team). The Claude config folder is overridden in Settings, so switching cards doesn't change Claude Code's sign-in. Pick an account on an official card and use Open Terminal on the card.",
       "claudeHelpWsl": "Official Claude Code subscription accounts (Pro / Max / Team). Not supported yet while the Claude config folder is in WSL.",
-      "claudeHelp": "Official Claude Code subscription accounts (Pro / Max / Team). Pick an account on a Claude official card: after switching to the card, Claude Code's sign-in changes to it right away. To use several accounts at once, use Open Terminal on the card. Sign-in tokens stay on this computer and are never uploaded, refreshed or signed out. The first switch saves the account Claude Code is signed in to now; switching ends Remote Control and rebuilds the prompt cache."
+      "claudeHelp": "Official Claude Code subscription accounts (Pro / Max / Team). Pick an account on a Claude official card: after switching to the card, Claude Code's sign-in changes to it right away. To use several accounts at once, use Open Terminal on the card. Sign-in tokens stay on this computer and are never uploaded, refreshed or signed out. The first switch saves the account Claude Code is signed in to now; switching ends Remote Control and rebuilds the prompt cache.",
+      "codebuddySdkHelp": "Official WorkBuddy / CodeBuddy SDK sign-in for Codex aggregation. China and Global accounts remain separate."
     },
     "addAccount": "Add account",
     "accountMenu": "More actions for {{login}}",
@@ -5743,7 +5747,9 @@
       "dragHandle": "Reorder {{service}}",
       "toggleLabel": "Show {{service}}",
       "allHidden": "All services are hidden. Use Customize to show them again."
-    }
+    },
+    "codebuddySdkStatusLoadFailed": "Failed to load CodeBuddy SDK accounts. Try again.",
+    "codebuddySdkEmpty": "No signed-in WorkBuddy / CodeBuddy SDK accounts."
   },
   "kimi": {
     "oauth": {
@@ -6020,5 +6026,49 @@
       "removeHint": "Qoder can sign in to one account at a time. Add another official card to switch",
       "statusLoading": "Loading accounts…"
     }
+  },
+  "sdkRuntime": {
+    "title": "SDK components",
+    "heading": "SDK components · 4",
+    "check": "Check SDK updates",
+    "help": "SDKs serve the model gateway and are managed separately from standalone CLIs. Update official SDKs without reinstalling CC Switch.",
+    "cli": "Companion CLI",
+    "shared": "WorkBuddy / CodeBuddy share the official SDK; regional accounts stay separate.",
+    "available": "Available version",
+    "pending": "Updated; pending load",
+    "update": "Update SDK",
+    "footer": "Check each official SDK independently. Update only the selected entry; keep accounts and chats without restarting the gateway."
+  },
+  "workbuddyEdition": {
+    "label": "WorkBuddy sign-in edition",
+    "cn": "WorkBuddy China",
+    "global": "WorkBuddy AI Global"
+  },
+  "run7Edition": {
+    "title": "CC Switch (run7.cc edition)",
+    "subtitle": "(run7.cc edition)",
+    "baseline": "Upstream {{version}} · run7.cc r{{revision}}"
+  },
+  "codebuddySdk": {
+    "region": "SDK sign-in region",
+    "account": "Select SDK account",
+    "gatewayHint": "Sign-in and account removal save configuration. Finish active requests before loading accounts and fetching models.",
+    "pendingAccountHint": "This account is already in the WorkBuddy Authorization Center. Complete official SDK sign-in for its region before first use.",
+    "authStatus": "WorkBuddy / CodeBuddy official SDK sign-in",
+    "notAuthenticated": "Not signed in",
+    "selectAccount": "Select a signed-in SDK account",
+    "hint": "Choose a region and complete official sign-in in your browser.",
+    "addOrReauth": "Add account or sign in again",
+    "login": "Sign in",
+    "manage": "Manage accounts",
+    "waiting": "Waiting for official sign-in…",
+    "retry": "Retry",
+    "removeSelected": "Remove selected account…",
+    "statusLoadFailed": "Failed to load SDK account status.",
+    "loginRequired": "Complete official SDK sign-in first.",
+    "selectAccountRequired": "Select an SDK account."
+  },
+  "qoderPat": {
+    "label": "Qoder personal access token (PAT)"
   }
 }

@@ -10,6 +10,7 @@ import { KimiAccountLogin } from "@/components/providers/KimiAccountLogin";
 import { DshAccountLogin } from "@/components/providers/DshAccount";
 import { WorkBuddyAccountSection } from "@/components/settings/auth/WorkBuddyAccountSection";
 import { QoderAuthSection } from "@/components/providers/QoderAuthSection";
+import { CodeBuddySdkAuthSection } from "@/components/providers/forms/CodeBuddySdkAuthSection";
 import { useAuthOpenBrowser, writeAuthOpenBrowser } from "@/lib/authLoginLink";
 import type { AuthCenterTarget } from "@/lib/api";
 import { ToggleCard } from "@/components/settings/auth/ToggleCard";
@@ -88,6 +89,9 @@ const AUTH_CARD_RENDERERS: Record<
     <CodebuddyAccountSection helpSide={helpSide} />
   ),
   qoder_oauth: () => <QoderAuthSection />,
+  codebuddy_sdk: (helpSide) => (
+    <CodeBuddySdkAuthSection mode="manage" helpSide={helpSide} />
+  ),
 };
 
 function useOrderedAuthCards(pinned: AuthCenterTarget | null | undefined) {

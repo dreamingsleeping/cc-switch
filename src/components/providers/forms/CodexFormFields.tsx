@@ -9,6 +9,8 @@ import {
   type Ref,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { invoke } from "@tauri-apps/api/core";
+import { extractErrorMessage } from "@/utils/errorUtils";
 import {
   closestCenter,
   DndContext,
@@ -72,6 +74,7 @@ import {
   ReasoningLevelsPicker,
 } from "./shared/ReasoningLevelsPicker";
 import { XaiOAuthSection } from "./XaiOAuthSection";
+import { CodeBuddySdkAuthSection } from "./CodeBuddySdkAuthSection";
 import {
   copilotGetModels,
   copilotGetModelsForAccount,
@@ -170,6 +173,12 @@ interface CodexFormFieldsProps {
   isXaiOauthAuthenticated?: boolean;
   selectedXaiAccountId?: string | null;
   onXaiAccountSelect?: (accountId: string | null) => void;
+  // WorkBuddy / CodeBuddy 官方 SDK 网页登录（账号由授权中心/表单登录流程管理）
+  isCodeBuddySdkPreset?: boolean;
+  codeBuddySdkRegion?: "cn" | "global";
+  isCodeBuddySdkAuthenticated?: boolean;
+  selectedCodeBuddySdkAccountId?: string | null;
+  onCodeBuddySdkAccountSelect?: (accountId: string | null) => void;
   // API Key
   codexApiKey: string;
   onApiKeyChange: (key: string) => void;
@@ -460,6 +469,10 @@ export function CodexFormFields({
   isXaiOauthAuthenticated,
   selectedXaiAccountId,
   onXaiAccountSelect,
+  isCodeBuddySdkPreset,
+  codeBuddySdkRegion,
+  selectedCodeBuddySdkAccountId,
+  onCodeBuddySdkAccountSelect,
   codexApiKey,
   onApiKeyChange,
   category,
@@ -748,6 +761,20 @@ export function CodexFormFields({
   );
 
   const handleFetchModels = useCallback(() => {
+    if (isCodeBuddySdkPreset) {
+      const account = selectedCodeBuddySdkAccountId;
+      if (!account || !/^cb-(cn|global)-[a-f0-9]{32}$/.test(account)) {
+        toast.error("请先选择已完成 SDK 网页授权的账号");
+        return;
+      }
+      runModelFetch(async () => {
+        const key = await invoke<string>("get_qoder_gateway_local_key");
+        const base = `http://127.0.0.1:8090/accounts/${account}/v1`;
+        const models = await fetchModelsForConfig(base, key, false, `${base}/models`);
+        return models;
+      }, receiveFetchedModels, "[CodeBuddy SDK] Model catalog request failed");
+      return;
+    }
     if (isCopilotPreset) {
       if (!isCopilotAuthenticated) {
         toast.error(
@@ -914,6 +941,9 @@ export function CodexFormFields({
     isFullUrl,
     isGeminiNativeFormat,
     customUserAgent,
+    isCodeBuddySdkPreset,
+    selectedCodeBuddySdkAccountId,
+    onApiKeyChange,
     isCopilotPreset,
     copilotApiFormat,
     isCopilotAuthenticated,
@@ -1111,11 +1141,29 @@ export function CodexFormFields({
     ({ add, remove }: FetchedModelSelection) => {
       const current = catalogRowsRef.current;
       const removed = new Set(remove);
-      const kept = current.filter((row) => !removed.has(row.model.trim()));
+      const catalog = new Map(fetchedModels.map((model) => [model.id, model]));
+      const fillFromCatalog = (row: CodexCatalogRow): CodexCatalogRow => {
+        const id = row.model.trim();
+        const model = catalog.get(id);
+        const name = model?.displayName;
+        const currentName = row.displayName?.trim();
+        const named = name && (!currentName || currentName === id)
+          ? { ...row, displayName: name }
+          : row;
+        const metadata = model?.qoderCatalogMetadata;
+        if (!metadata) return named;
+        const filled = fillCodexCatalogModel(named, metadata, CODEX_REASONING_LEVELS);
+        const effort = metadata.defaultReasoningLevel;
+        if (!filled.defaultReasoningLevel && effort && filled.reasoningLevels?.includes(effort)) {
+          filled.defaultReasoningLevel = effort;
+        }
+        return filled;
+      };
+      const kept = current.filter((row) => !removed.has(row.model.trim())).map(fillFromCatalog);
       const configured = new Set(kept.map((row) => row.model.trim()));
       const picked = add
         .filter((id) => !configured.has(id))
-        .map((id) => createCatalogRow({ model: id, displayName: id }));
+        .map((id) => fillFromCatalog(createCatalogRow({ model: id, displayName: id })));
       const additions =
         current.length === 0 ? seedWithDefaultModel(picked) : picked;
       const next = [...kept, ...additions];
@@ -1127,12 +1175,15 @@ export function CodexFormFields({
       commitCatalogRows(next);
       // 弹窗里已经显示过这些参数，补完不再提示。
       for (const row of additions) {
-        fillCatalogRowMetadata(row.rowId, row.model, true);
+        if (!catalog.get(row.model)?.qoderCatalogMetadata) {
+          fillCatalogRowMetadata(row.rowId, row.model, true);
+        }
       }
     },
     [
       catalogRowsRef,
       commitCatalogRows,
+      fetchedModels,
       fillCatalogRowMetadata,
       linkedDefaultIndex,
       onModelChange,
@@ -1277,6 +1328,7 @@ export function CodexFormFields({
         models={fetchedModels}
         configuredModelIds={catalogRows.map((row) => row.model)}
         onApply={handleApplyFetchedCatalogRows}
+        refreshOnApply={fetchedModels.some((model) => !!model.displayName)}
         onFetch={handleFetchModels}
         isFetching={isFetchingModels}
         metadataSource={{
@@ -1842,22 +1894,121 @@ export function CodexFormFields({
           onAccountSelect={onXaiAccountSelect}
         />
       )}
+
+      {/* WorkBuddy / CodeBuddy 官方 SDK 网页登录 */}
+      {isCodeBuddySdkPreset && (
+        <CodeBuddySdkAuthSection
+          key={codeBuddySdkRegion ?? "any-region"}
+          mode="select"
+          fixedRegion={codeBuddySdkRegion}
+          selectedAccountId={selectedCodeBuddySdkAccountId}
+          onAccountSelect={onCodeBuddySdkAccountSelect}
+        />
+      )}
     </>
   );
 
+  const qoderRoute = /^http:\/\/127\.0\.0\.1:8090(?:\/accounts\/(cn-a|cn-b|global-a|(?:cn|global)-[0-9a-f]{32}))?\/v1$/.exec(codexBaseUrl.trim());
+  const codeBuddyRoute = /^http:\/\/127\.0\.0\.1:8090\/accounts\/cb-(?:cn|global)(?:-[0-9a-f]{32})?\/v1$/.exec(codexBaseUrl.trim());
+  const qoderLocalUrl = qoderRoute?.[0] ?? codeBuddyRoute?.[0];
+  const [updatingQoderConnection, setUpdatingQoderConnection] = useState(false);
+  const qoderConnection = useRef({ codexBaseUrl, codexApiKey, onApiKeyChange, onBaseUrlChange });
+  useEffect(() => {
+    qoderConnection.current = { codexBaseUrl, codexApiKey, onApiKeyChange, onBaseUrlChange };
+  }, [codexBaseUrl, codexApiKey, onApiKeyChange, onBaseUrlChange]);
+  useEffect(() => {
+    if (!isCodeBuddySdkPreset || !selectedCodeBuddySdkAccountId) return;
+    const target = `http://127.0.0.1:8090/accounts/${selectedCodeBuddySdkAccountId}/v1`;
+    if (codexBaseUrl.trim() !== target) onBaseUrlChange(target);
+  }, [isCodeBuddySdkPreset, selectedCodeBuddySdkAccountId, codexBaseUrl, onBaseUrlChange]);
+  useEffect(() => {
+    if (!qoderLocalUrl || qoderConnection.current.codexApiKey) return;
+    let cancelled = false;
+    void invoke<string>("get_qoder_gateway_local_key")
+      .then((key) => {
+        if (!cancelled && qoderConnection.current.codexBaseUrl.trim() === qoderLocalUrl
+            && !qoderConnection.current.codexApiKey) {
+          qoderConnection.current.onApiKeyChange(key);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) toast.error("无法自动填入本机连接，请点「更新」重试。");
+      });
+    return () => { cancelled = true; };
+  }, [qoderLocalUrl]);
+  const updateQoderConnection = async () => {
+    if (!qoderLocalUrl || updatingQoderConnection) return;
+    setUpdatingQoderConnection(true);
+    try {
+      const key = await invoke<string>("get_qoder_gateway_local_key");
+      const current = qoderConnection.current;
+      if (current.codexBaseUrl.trim() !== qoderLocalUrl) return;
+      current.onApiKeyChange(key);
+      current.onBaseUrlChange(qoderLocalUrl);
+    } catch {
+      toast.error("无法更新本机网关连接");
+    } finally {
+      setUpdatingQoderConnection(false);
+    }
+  };
+  const qoderConnectionAction = qoderLocalUrl ? (
+    <Button type="button" variant="neutral" size="compact"
+      disabled={updatingQoderConnection} onClick={() => void updateQoderConnection()}>{t("common.update", { defaultValue: "更新" })}</Button>
+  ) : undefined;
+  const [qoderPat, setQoderPat] = useState("");
+  const [savingQoderPat, setSavingQoderPat] = useState(false);
+  useEffect(() => { setQoderPat(""); }, [codexBaseUrl]);
+
   const apiKeySection = (
     <>
+      {qoderRoute && (
+        <div className="grid gap-2">
+          <label htmlFor="qoderProviderPat">{t("qoderPat.label", { defaultValue: "Qoder 个人访问令牌（PAT）" })}</label>
+          <div className="flex gap-2">
+            <input id="qoderProviderPat" type="password" autoComplete="off"
+              className="min-w-0 flex-1 rounded border border-border px-3"
+              value={qoderPat} disabled={savingQoderPat}
+              onChange={(event) => setQoderPat(event.target.value)} />
+            <Button type="button" variant="neutral" size="compact"
+              disabled={savingQoderPat || !qoderPat.trim()}
+              onClick={async () => {
+                setSavingQoderPat(true);
+                try {
+                  const region = qoderRoute[1]?.startsWith("global-") ? "global" : "cn";
+                  const account = await invoke<string>("add_qoder_gateway_account", {
+                    region, pat: qoderPat, preferredAccount: qoderRoute[1] ?? null,
+                  });
+                  setQoderPat("");
+                  onBaseUrlChange(`http://127.0.0.1:8090/accounts/${account}/v1`);
+                  try {
+                    await invoke("restart_qoder_gateway");
+                    toast.info("令牌已保存并绑定。网关正在启动，就绪后可获取模型列表。");
+                  } catch {
+                    toast.error("令牌已保存并绑定，但网关重启失败。请在通用设置检查网关状态。");
+                  }
+                } catch (error) {
+                  toast.error(extractErrorMessage(error) || "Qoder 账号核实或保存未完成，原对话绑定保留。");
+                } finally {
+                  setSavingQoderPat(false);
+                }
+              }}>
+              {savingQoderPat ? "正在保存并重启网关…" : "保存令牌并绑定"}
+            </Button>
+          </div>
+        </div>
+      )}
       {/* Codex API Key 输入框（托管 OAuth 预设与官方卡无需 Key） */}
       {!isCopilotPreset && !isXaiOauthPreset && category !== "official" && (
         <ApiKeySection
           id="codexApiKey"
           label="API Key"
+          labelAction={qoderConnectionAction}
           value={codexApiKey}
           onChange={onApiKeyChange}
           category={category}
           required={apiKeyRequired}
           error={errorFor?.("codexApiKey")}
-          shouldShowLink={shouldShowApiKeyLink}
+          shouldShowLink={shouldShowApiKeyLink && !qoderConnectionAction}
           websiteUrl={websiteUrl}
           isPartner={isPartner}
           partnerPromotionKey={partnerPromotionKey}
@@ -1895,6 +2046,7 @@ export function CodexFormFields({
           }
           error={errorFor?.("codexBaseUrl")}
           onManageClick={() => onEndpointModalToggle(true)}
+          labelAction={qoderConnectionAction}
         />
       )}
     </>

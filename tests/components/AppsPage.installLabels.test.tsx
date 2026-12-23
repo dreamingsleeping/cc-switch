@@ -88,7 +88,10 @@ it("translates the open installer without changing the selected app, commands or
     </I18nextProvider>
   ));
   const dialog = within(screen.getByRole("dialog"));
-  const copy = dialog.getByRole("button", { name: "common.copy npx (Web UI)" });
+  // Windows waits for an explicit environment when no detected tool versions are supplied.
+  const windows = dialog.queryByRole("button", { name: "Windows", exact: true });
+  if (windows) await user.click(windows);
+  const copy = await dialog.findByRole("button", { name: "common.copy npx (Web UI)" });
   // With no resources loaded, use the catalog names, including for accessible actions.
   expect(dialog.getByText("From source")).toBeVisible();
   await user.click(copy);

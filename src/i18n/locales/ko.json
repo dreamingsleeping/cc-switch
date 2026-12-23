@@ -49,7 +49,10 @@
     "collapse": "접기",
     "more": "더 보기",
     "retry": "다시 시도",
-    "required": "필수"
+    "required": "필수",
+    "cn": "China",
+    "global": "Global",
+    "update": "Update"
   },
   "firstRunNotice": {
     "title": "CC Switch에 오신 것을 환영합니다",
@@ -5565,7 +5568,8 @@
       "workbuddyHelp": "{{app}} 데스크톱 앱의 공식 로그인입니다. CC Switch는 사용자를 대신해 {{app}}에 로그인할 수 없으며, {{app}}에 현재 로그인된 계정의 로그인 파일 전체를 스냅샷으로 저장합니다. 계정을 전환하려면 계정의 ‘…’ 메뉴에서 ‘{{app}}에서 이 계정 사용’을 선택하거나, 공급자 목록에서 해당 계정에 연결된 ‘WorkBuddy 공식 로그인’ 카드의 ‘추가’를 클릭하세요. ‘추가됨’ 상태인 공식 카드는 동시에 하나만 유지됩니다. 스냅샷은 이 컴퓨터에서만 사용할 수 있으며 클라우드로 동기화되지 않습니다.",
       "claudeHelpTerminal": "Claude Code 공식 구독 계정(Pro / Max / Team)입니다. 설정에서 Claude 설정 디렉터리를 별도로 지정한 경우, 카드를 전환해도 Claude Code의 로그인 계정은 바뀌지 않습니다. Claude 공식 공급자 카드에서 계정을 선택한 다음, 해당 카드의 ‘터미널 열기’를 이용하세요.",
       "claudeHelpWsl": "Claude Code 공식 구독 계정(Pro / Max / Team)입니다. Claude 설정 디렉터리가 WSL에 있는 경우는 아직 지원하지 않습니다. 추후 지원할 예정입니다.",
-      "claudeHelp": "Claude Code 공식 구독 계정(Pro / Max / Team)입니다. Claude 공식 공급자 카드에서 계정을 선택하고 해당 카드로 전환하면 Claude Code의 로그인 계정이 즉시 해당 계정으로 바뀝니다. 여러 계정을 동시에 사용하려면 각 카드의 ‘터미널 열기’를 이용하세요. 로그인 토큰은 이 컴퓨터에만 보관되며 업로드되거나 갱신되지 않고, 계정도 로그아웃되지 않습니다. 처음 전환할 때 Claude Code에 현재 로그인된 계정이 자동으로 추가됩니다. 계정을 전환하면 Remote Control 연결이 끊기며 프롬프트 캐시를 다시 생성해야 합니다."
+      "claudeHelp": "Claude Code 공식 구독 계정(Pro / Max / Team)입니다. Claude 공식 공급자 카드에서 계정을 선택하고 해당 카드로 전환하면 Claude Code의 로그인 계정이 즉시 해당 계정으로 바뀝니다. 여러 계정을 동시에 사용하려면 각 카드의 ‘터미널 열기’를 이용하세요. 로그인 토큰은 이 컴퓨터에만 보관되며 업로드되거나 갱신되지 않고, 계정도 로그아웃되지 않습니다. 처음 전환할 때 Claude Code에 현재 로그인된 계정이 자동으로 추가됩니다. 계정을 전환하면 Remote Control 연결이 끊기며 프롬프트 캐시를 다시 생성해야 합니다.",
+      "codebuddySdkHelp": "Official WorkBuddy / CodeBuddy SDK sign-in for Codex aggregation. China and Global accounts remain separate."
     },
     "addAccount": "계정 추가",
     "accountMenu": "{{login}}의 추가 작업",
@@ -5743,7 +5747,9 @@
       "dragHandle": "{{service}} 순서 변경",
       "toggleLabel": "{{service}} 표시",
       "allHidden": "모든 서비스가 숨겨져 있습니다. 사용자 지정에서 다시 표시할 수 있습니다."
-    }
+    },
+    "codebuddySdkStatusLoadFailed": "Failed to load CodeBuddy SDK accounts. Try again.",
+    "codebuddySdkEmpty": "No signed-in WorkBuddy / CodeBuddy SDK accounts."
   },
   "kimi": {
     "oauth": {
@@ -6020,5 +6026,49 @@
       "removeHint": "Qoder는 한 번에 한 계정만 로그인할 수 있습니다. 다른 공식 카드를 추가하면 전환됩니다",
       "statusLoading": "계정을 불러오는 중…"
     }
+  },
+  "sdkRuntime": {
+    "title": "SDK components",
+    "heading": "SDK components · 4",
+    "check": "Check SDK updates",
+    "help": "SDKs serve the model gateway and are managed separately from standalone CLIs. Update official SDKs without reinstalling CC Switch.",
+    "cli": "Companion CLI",
+    "shared": "WorkBuddy / CodeBuddy share the official SDK; regional accounts stay separate.",
+    "available": "Available version",
+    "pending": "Updated; pending load",
+    "update": "Update SDK",
+    "footer": "Check each official SDK independently. Update only the selected entry; keep accounts and chats without restarting the gateway."
+  },
+  "workbuddyEdition": {
+    "label": "WorkBuddy sign-in edition",
+    "cn": "WorkBuddy China",
+    "global": "WorkBuddy AI Global"
+  },
+  "run7Edition": {
+    "title": "CC Switch (run7.cc edition)",
+    "subtitle": "(run7.cc edition)",
+    "baseline": "Upstream {{version}} · run7.cc r{{revision}}"
+  },
+  "codebuddySdk": {
+    "region": "SDK sign-in region",
+    "account": "Select SDK account",
+    "gatewayHint": "Sign-in and account removal save configuration. Finish active requests before loading accounts and fetching models.",
+    "pendingAccountHint": "This account is already in the WorkBuddy Authorization Center. Complete official SDK sign-in for its region before first use.",
+    "authStatus": "WorkBuddy / CodeBuddy official SDK sign-in",
+    "notAuthenticated": "Not signed in",
+    "selectAccount": "Select a signed-in SDK account",
+    "hint": "Choose a region and complete official sign-in in your browser.",
+    "addOrReauth": "Add account or sign in again",
+    "login": "Sign in",
+    "manage": "Manage accounts",
+    "waiting": "Waiting for official sign-in…",
+    "retry": "Retry",
+    "removeSelected": "Remove selected account…",
+    "statusLoadFailed": "Failed to load SDK account status.",
+    "loginRequired": "Complete official SDK sign-in first.",
+    "selectAccountRequired": "Select an SDK account."
+  },
+  "qoderPat": {
+    "label": "Qoder personal access token (PAT)"
   }
 }

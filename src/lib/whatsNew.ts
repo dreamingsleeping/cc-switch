@@ -93,6 +93,11 @@ export function changelogUrl(
   language: WhatsNewLanguage,
   version?: string,
 ): string {
+  // 4.0.70 是首个使用 GitHub Releases 的润趣版本，旧上游摘要保留官网链接。
+  if (version && compareVersions(version, "4.0.70") >= 0) {
+    const prefix = version === "4.0.76" ? "runqu-login" : "runqu";
+    return `https://github.com/dreamingsleeping/cc-switch/releases/tag/${prefix}-v${version}`;
+  }
   const siteLanguage = language === "zh-TW" ? "zh" : language;
   const base = `https://ccswitch.io/${siteLanguage}/changelog`;
   return version ? `${base}/${version}` : base;

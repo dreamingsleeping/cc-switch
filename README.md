@@ -1,3 +1,36 @@
+<h2>run7.cc 润趣特别版</h2>
+
+**维护者：[dreamingsleeping](https://github.com/dreamingsleeping) · 公司：南京润趣网络科技有限公司 · 品牌：[run7.cc](https://run7.cc)**
+
+**Company:** Nanjing Hopefun Network Technology Co.,Ltd.
+
+本仓库是 CC Switch 的润趣维护分支，保留上游介绍与原有功能。特别版在现有 Codex 聚合入口中增加 Qoder 订阅 SDK Gateway、WorkBuddy／CodeBuddy TS SDK 接入及官方登录，复用授权中心，按国内／国际账号隔离凭据和运行目录；工具执行与审批仍由 Codex 负责。另含账号编号复用、额度耗尽提示、用量回传、GitHub 更新及多 NAS 构建发布支持。
+
+已发布功能与待验能力以各版本说明为准：国内 SDK 已有独立真实调用和工具往返证据；国际独立入口正在交付登录测试，尚不能宣称国际真实调用已验收。**额度消耗尚未与 Qoder 原版进行同条件、同目标对比，不承诺更省额度。**
+
+**[特别版下载与版本说明](https://github.com/dreamingsleeping/cc-switch/releases) · [许可范围 / Licensing](LICENSING.md) · [润趣原创 MITNC-1.0](LICENSE-MITNC-1.0) · [上游 MIT](LICENSE)**
+
+润趣拥有版权的原创新增及修改部分，从本次修订起按 MITNC-1.0 发布；上游、第三方及此前已授出的许可保留。MITNC 中的 NC 指 NO CLAUDE，并非禁止商用；它包含特定主体限制，不应将整个仓库称作纯 MIT 或无附加限制的标准开源授权。
+
+
+<details>
+<summary>English introduction / 英文介绍</summary>
+
+<h2>run7.cc Edition / 润趣特别版</h2>
+
+This is a run7.cc-maintained fork of CC Switch. The upstream introduction and existing features are retained. run7.cc adds Qoder subscription SDK Gateway and WorkBuddy / CodeBuddy TS SDK integration to the existing Codex aggregation flow, official sign-in through the shared Authorization Center, and separate regional credentials and worker profiles. Codex retains tool execution and approvals. Additional changes cover account ID reuse, quota-exhaustion messages, usage reporting, GitHub updates, and multi-NAS build/release tooling.
+
+Check each release for delivered versus pending capabilities. Domestic SDK inference and tool roundtrips have independent evidence; the separate international entry is being delivered for sign-in testing and does not yet establish live international acceptance. **Credit consumption has not been compared with the original Qoder under equivalent conditions and goals. No savings are claimed.**
+
+**[run7.cc downloads and release notes](https://github.com/dreamingsleeping/cc-switch/releases) · [Licensing scope](LICENSING.md) · [run7.cc-original MITNC-1.0](LICENSE-MITNC-1.0) · [Upstream MIT](LICENSE)**
+
+From this revision onward, copyrightable original additions and modifications owned by run7.cc are licensed under MITNC-1.0. Upstream and third-party licenses and previously granted rights remain unchanged. NC means NO CLAUDE, not non-commercial. This custom license includes party-specific restrictions; the whole repository should not be presented as pure MIT or unrestricted standard open source.
+
+
+</details>
+
+---
+
 <div align="center">
 
 # CC Switch
@@ -615,4 +648,6 @@ For development setup, pre-submit checks, and architecture notes, see [CONTRIBUT
 
 ## License
 
-MIT © Jason Young
+Upstream CC Switch is distributed under the [MIT License](LICENSE), © Jason Young.
+
+From this revision onward, all copyrightable original additions and modifications owned and licensable by Runqu, not only NAS build files, are distributed under [MITNC-1.0](LICENSE-MITNC-1.0). See [LICENSING.md](LICENSING.md) for scope. Upstream and third-party material and previously granted rights retain their applicable licenses.

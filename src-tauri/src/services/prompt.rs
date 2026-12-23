@@ -1066,6 +1066,12 @@ mod pi_prompt_tests {
     #[serial]
     fn workbuddy_sync_preserving_existing_backs_up_target_before_overwrite() {
         let home = crate::test_support::TestHome::new();
+        // Legacy account discovery also reads OS data directories; keep this no-login fixture isolated.
+        let _account_dirs = crate::test_support::EnvVars::new()
+            .set("LOCALAPPDATA", home.path().join("AppData/Local"))
+            .set("XDG_DATA_HOME", home.path().join(".local/share"))
+            .remove("WORKBUDDY_CONFIG_DIR")
+            .remove("WORKBUDDY_AI_CONFIG_DIR");
         let prev = crate::settings::get_settings();
 
         let settings = crate::settings::AppSettings {
@@ -1139,6 +1145,12 @@ mod pi_prompt_tests {
     #[serial]
     fn workbuddy_sync_preserving_existing_leaves_target_untouched_when_none_enabled() {
         let home = crate::test_support::TestHome::new();
+        // Legacy account discovery also reads OS data directories; keep this no-login fixture isolated.
+        let _account_dirs = crate::test_support::EnvVars::new()
+            .set("LOCALAPPDATA", home.path().join("AppData/Local"))
+            .set("XDG_DATA_HOME", home.path().join(".local/share"))
+            .remove("WORKBUDDY_CONFIG_DIR")
+            .remove("WORKBUDDY_AI_CONFIG_DIR");
         let prev = crate::settings::get_settings();
 
         let settings = crate::settings::AppSettings {

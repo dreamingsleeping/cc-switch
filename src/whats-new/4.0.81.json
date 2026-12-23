@@ -1,0 +1,12 @@
+{
+  "version": "4.0.81",
+  "items": [
+    {
+      "type": "improve",
+      "zh": "SDK按官方版本独立更新，修复缓存与倍率转发。",
+      "zh-TW": "SDK按官方版本独立更新，修复缓存与倍率转发。",
+      "en": "Update official SDKs independently; fix runtime caches and multiplier forwarding.",
+      "ja": "公式SDKを個別更新。キャッシュと倍率転送を修正。"
+    }
+  ]
+}

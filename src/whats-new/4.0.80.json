@@ -1,0 +1,12 @@
+{
+  "version": "4.0.80",
+  "items": [
+    {
+      "type": "improve",
+      "zh": "增加双区四项SDK管理，模型列表显示官方倍率。",
+      "zh-TW": "增加双区四项SDK管理，模型列表显示官方倍率。",
+      "en": "Add four regional SDK controls and official model multipliers.",
+      "ja": "地域別SDK管理と公式モデル倍率を追加。"
+    }
+  ]
+}

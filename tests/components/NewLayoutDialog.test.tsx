@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestQueryClient } from "../utils/testQueryClient";
 
 const mocks = vi.hoisted(() => ({
+  version: "4.0.0",
   getAll: vi.fn(),
   save: vi.fn(),
   openExternal: vi.fn(),
@@ -12,6 +13,8 @@ const mocks = vi.hoisted(() => ({
     | undefined,
 }));
 
+vi.mock("@tauri-apps/api/app", () => ({ getVersion: async () => mocks.version }));
+
 vi.mock("@/lib/api", () => ({
   providersApi: { getAll: mocks.getAll },
   settingsApi: { save: mocks.save, openExternal: mocks.openExternal },
@@ -19,9 +22,7 @@ vi.mock("@/lib/api", () => ({
 vi.mock("@/lib/query", () => ({
   useSettingsQuery: () => ({ data: mocks.settings }),
 }));
-vi.mock("@tauri-apps/api/app", () => ({
-  getVersion: async () => "4.0.0",
-}));
+
 
 import { NewLayoutDialog } from "@/components/shell/NewLayoutDialog";
 import { APP_IDS } from "@/config/appSpecs";
@@ -37,6 +38,7 @@ function renderDialog() {
 
 describe("NewLayoutDialog", () => {
   beforeEach(() => {
+    mocks.version = "4.0.0";
     mocks.settings = { onboardingTourSeen: true };
     mocks.save.mockReset().mockResolvedValue(true);
     mocks.openExternal.mockReset().mockResolvedValue(undefined);
@@ -88,6 +90,18 @@ describe("NewLayoutDialog", () => {
       ),
     );
     expect(screen.queryByText("newLayoutNotice.title")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["4.0.76", "runqu-login-v4.0.76"],
+    ["4.0.82", "runqu-v4.0.82"],
+  ])("opens the actual custom release tag for %s", async (version, tag) => {
+    mocks.version = version;
+    renderDialog();
+    fireEvent.click(await screen.findByRole("button", { name: "newLayoutNotice.viewReleaseNotes" }));
+    await waitFor(() => expect(mocks.openExternal).toHaveBeenCalledWith(
+      `https://github.com/dreamingsleeping/cc-switch/releases/tag/${tag}`,
+    ));
   });
 
   it("stays closed once confirmed", async () => {

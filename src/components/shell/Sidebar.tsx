@@ -1,3 +1,4 @@
+import run7Release from "@/config/run7-release.json";
 import { useRef, type ComponentType } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
@@ -152,8 +153,12 @@ function SidebarTopBar({
             draggable={false}
             className="pointer-events-none h-5 w-5 shrink-0"
           />
-          <span className="pointer-events-none me-auto min-w-0 truncate text-strong font-semibold text-fg-1">
-            CC Switch
+          <span
+            className="pointer-events-none me-auto flex min-w-0 flex-col leading-tight text-strong font-semibold text-fg-1"
+            title={t("run7Edition.title", { defaultValue: "CC Switch (润趣特别版 · run7.cc)" })}
+          >
+            <span>CC Switch</span>
+            <span className="text-[11px] font-normal text-fg-2">{t("run7Edition.subtitle", { defaultValue: "(润趣特别版 · run7.cc)" })}</span>
           </span>
           {toggleButton}
         </div>
@@ -197,8 +202,12 @@ function SidebarTopBar({
             draggable={false}
             className="h-[22px] w-[22px] shrink-0"
           />
-          <span className="truncate text-strong font-semibold text-fg-1">
-            CC Switch
+          <span
+            className="flex min-w-0 flex-col leading-tight text-strong font-semibold text-fg-1"
+            title={t("run7Edition.title", { defaultValue: "CC Switch (润趣特别版 · run7.cc)" })}
+          >
+            <span>CC Switch</span>
+            <span className="text-[11px] font-normal text-fg-2">{t("run7Edition.subtitle", { defaultValue: "(润趣特别版 · run7.cc)" })}</span>
           </span>
         </span>
       )}
@@ -780,6 +789,7 @@ function SettingsDirectory({
       {!collapsed && version && (
         <div className="shrink-0 px-4 pb-4 text-caption text-fg-3">
           CC Switch v{version}
+          <div className="mt-0.5">{t("run7Edition.baseline", { version: run7Release.upstreamVersion, revision: run7Release.revision })}</div>
         </div>
       )}
     </>

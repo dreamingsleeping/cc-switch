@@ -1,4 +1,5 @@
 node_modules
+.pnpm-store/
 dist/
 release/
 .DS_Store
@@ -29,3 +30,20 @@ copilot-api
 .history
 CODEBUDDY.md
 mainWindow.js
+
+# Generated Qoder SDK Gateway sidecar resources (staged before packaging)
+src-tauri/qoder-sidecar/
+src-tauri/qoder-sidecar.zip
+src-tauri/qoder-sidecar.zip.*
+src-tauri/wix/qoder-sidecar.generated.wxs
+src-tauri/wix/distribution-licenses.generated.wxs
+
+# Private CI outputs; only orchestration source belongs in GitLab.
+.gitlab/nas-windows/__pycache__/
+/nas-build/
+/nas-licenses/
+/nas-*.json
+/nas-*.log
+/legacy-release-archive.json
+/public-source-map.json
+/release-publish-receipt.json

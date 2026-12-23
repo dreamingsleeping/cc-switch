@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.0.82] - 2026-12-24
+
+- 合并官方 main 的40个更新至 `2773c2fee`（官方4.0.61），保留润趣特别版的双区 SDK、授权中心、逐请求用量与 GitHub 更新源。
+- 纳入模型目录分页、Codex 自定义工具及聚合切换会话兼容、思考强度日志列、Claude 聚合档位绑定等官方改进。
+- 保留官方 SDK 单项独立更新、原账号与对话地址、工具权限及中英文特别版说明；Qoder Credits 消耗尚未与原版进行同目标对比。
+
+## [4.0.80] - 2026-12-24
+
+- 应用页增加 Qoder／CodeBuddy 国内及国际四项 SDK 管理。SDK 与接线通过独立签名组件包更新，保留原账号、聊天和在途版本，后续无需重新编译客户端。
+- WorkBuddy／CodeBuddy 双区 SDK 升级候选为 0.3.318，配套 CLI 2.191.6，路径按受审 pin 读取。
+- 模型选择弹窗显示 SDK 官方目录倍率；保留 `0.00×`，缺失不补零，同名模型按原 ID 独立选择。
+
 All notable changes to CC Switch will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),

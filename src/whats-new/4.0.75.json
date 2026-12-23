@@ -1,0 +1,12 @@
+{
+  "version": "4.0.75",
+  "items": [
+    {
+      "type": "improve",
+      "zh": "接入国内WorkBuddy SDK，官方登录与Codex工具执行。",
+      "zh-TW": "接入国内WorkBuddy SDK，官方登录与Codex工具执行。",
+      "en": "Add WorkBuddy China SDK sign-in; Codex retains tool execution.",
+      "ja": "WorkBuddy中国SDKと公式ログインを追加。ツールはCodexが実行。"
+    }
+  ]
+}

@@ -40,6 +40,7 @@ import {
 } from "@/config/workbuddyProviderPresets";
 import { resolveManagedAccountId } from "@/lib/authBinding";
 import { useWorkBuddyEdition } from "@/hooks/useWorkBuddyEdition";
+import {WorkBuddyEditionSelect} from "@/components/providers/WorkBuddyEditionSelect";
 import { BasicFormFields, REQUIRED_LABEL } from "./BasicFormFields";
 import { useFormIssues } from "./hooks";
 import {
@@ -473,6 +474,7 @@ export function WorkBuddyProviderForm({
 
   if (isOfficialAccountAdd) {
     return (
+      <div className="space-y-3"><WorkBuddyEditionSelect />
       <OfficialAccountAddForm
         form={form}
         presetSelector={presetSelector}
@@ -480,6 +482,7 @@ export function WorkBuddyProviderForm({
         authProvider={WORKBUDDY_ACCOUNT_AUTH_PROVIDER}
         onManageAuthAccounts={onManageAuthAccounts}
       />
+      </div>
     );
   }
 

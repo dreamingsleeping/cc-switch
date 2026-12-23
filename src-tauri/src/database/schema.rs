@@ -390,6 +390,7 @@ impl Database {
         Self::add_column_if_missing(conn, "proxy_request_logs", "reasoning_effort", "TEXT")?;
         // Codex 的 Fast / 长上下文加价标签，同样只补可空列
         Self::add_column_if_missing(conn, "proxy_request_logs", "pricing_tier", "TEXT")?;
+        Self::add_column_if_missing(conn, "proxy_request_logs", "qoder_usage", "TEXT")?;
         Self::add_column_if_missing(
             conn,
             "session_log_sync",

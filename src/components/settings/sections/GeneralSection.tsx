@@ -22,6 +22,7 @@ import {
   type ZoomLevel,
 } from "@/lib/interfacePrefs";
 import { TerminalSelect } from "@/components/settings/TerminalSettings";
+import { QoderGatewayPanel } from "@/components/settings/QoderGatewayPanel";
 import {
   setSkipDesktopRestartConfirm,
   useSkipDesktopRestartConfirm,
@@ -379,6 +380,8 @@ export function GeneralSection({
           />
         </SettingsCard>
       </SettingsBlock>
+
+      <QoderGatewayPanel />
     </>
   );
 }

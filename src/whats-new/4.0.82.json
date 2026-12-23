@@ -1,0 +1,33 @@
+{
+  "version": "4.0.82",
+  "items": [
+    {
+      "type": "improve",
+      "zh": "合入官方40项更新，保留润趣特别版功能。",
+      "zh-TW": "合入官方40项更新，保留润趣特别版功能。",
+      "en": "Merge 40 upstream commits while retaining run7.cc edition features.",
+      "ja": "上流40コミットを統合し、独自機能を維持。"
+    },
+    {
+      "type": "fix",
+      "zh": "修复WorkBuddy长工具说明，真实调用待用户验收。",
+      "zh-TW": "修复WorkBuddy长工具说明，真实调用待用户验收。",
+      "en": "Fix long WorkBuddy tool descriptions. Live calls await user acceptance.",
+      "ja": "WorkBuddyの長いツール説明を修正。実機検証はユーザー確認待ち。"
+    },
+    {
+      "type": "improve",
+      "zh": "维护者dreamingsleeping；南京润趣网络科技有限公司。",
+      "zh-TW": "维护者dreamingsleeping；南京润趣网络科技有限公司。",
+      "en": "dreamingsleeping · Nanjing Hopefun Network Technology Co.,Ltd. (run7.cc)",
+      "ja": "dreamingsleeping／南京润趣网络科技有限公司がメンテナンス。"
+    },
+    {
+      "type": "improve",
+      "zh": "润趣原创采用MIT + NO CLAUDE，上游许可保留。",
+      "zh-TW": "润趣原创采用MIT + NO CLAUDE，上游许可保留。",
+      "en": "Original additions: MIT + NO CLAUDE (MITNC-1.0). Upstream licenses remain unchanged.",
+      "ja": "独自部分はMIT + NO CLAUDE。上流のライセンスを維持。"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "version": "4.0.78",
+  "items": [
+    {
+      "type": "improve",
+      "zh": "支持WorkBuddy双区切换与SDK账号加载。",
+      "zh-TW": "支持WorkBuddy双区切换与SDK账号加载。",
+      "en": "Support WorkBuddy region switching and SDK account loading.",
+      "ja": "WorkBuddyの地域切替とSDKアカウント読み込みに対応。"
+    }
+  ]
+}

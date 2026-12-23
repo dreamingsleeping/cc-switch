@@ -8,3 +8,5 @@ pub mod logger;
 pub mod parser;
 pub(crate) mod peak_pricing;
 pub(crate) mod reasoning;
+
+pub(crate) mod qoder;

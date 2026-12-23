@@ -1,3 +1,4 @@
+import run7Release from "@/config/run7-release.json";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   CheckCircle2,
@@ -22,7 +23,7 @@ import { useUpdate } from "@/contexts/UpdateContext";
 import { Badge } from "@/components/ui/badge";
 import { WhatsNewDialog } from "@/components/WhatsNewDialog";
 import { startOnboardingTour } from "@/lib/onboardingTour";
-import { WHATS_NEW_ENTRIES, entriesUpTo } from "@/lib/whatsNew";
+import { WHATS_NEW_ENTRIES, entriesUpTo, changelogUrl } from "@/lib/whatsNew";
 import ccswitchLogo from "@/assets/icons/logo.svg";
 import { extractErrorMessage } from "@/utils/errorUtils";
 import { Switch } from "@/components/ui/switch";
@@ -131,21 +132,17 @@ export function AboutSection({
   const handleOpenReleaseNotes = useCallback(async () => {
     try {
       const targetVersion = updateInfo?.availableVersion ?? version ?? "";
-      const displayVersion = targetVersion.startsWith("v")
-        ? targetVersion
-        : targetVersion
-          ? `v${targetVersion}`
-          : "";
+      const displayVersion = targetVersion.replace(/^(?:run7-|runqu-)?v/, "");
 
       if (!displayVersion) {
         await settingsApi.openExternal(
-          "https://github.com/farion1231/cc-switch/releases",
+          "https://github.com/dreamingsleeping/cc-switch/releases",
         );
         return;
       }
 
       await settingsApi.openExternal(
-        `https://github.com/farion1231/cc-switch/releases/tag/${displayVersion}`,
+        changelogUrl("en", displayVersion),
       );
     } catch (error) {
       console.error("[AboutSection] Failed to open release notes", error);
@@ -154,7 +151,7 @@ export function AboutSection({
   }, [t, updateInfo?.availableVersion, version]);
 
   const handleOpenGithub = useCallback(() => {
-    void settingsApi.openExternal("https://github.com/farion1231/cc-switch");
+    void settingsApi.openExternal("https://github.com/dreamingsleeping/cc-switch");
   }, []);
 
   const handleDismissStarPrompt = useCallback(() => {
@@ -256,6 +253,7 @@ export function AboutSection({
               </Badge>
             )}
           </div>
+          <div className="text-caption text-fg-3">{t("run7Edition.baseline", { version: run7Release.upstreamVersion, revision: run7Release.revision })}</div>
         </div>
         <Button
           type="button"

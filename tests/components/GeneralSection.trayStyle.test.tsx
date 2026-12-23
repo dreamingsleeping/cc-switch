@@ -5,7 +5,7 @@ import { GeneralSection } from "@/components/settings/sections/GeneralSection";
 import type { SettingsFormState } from "@/hooks/useSettings";
 
 vi.mock("react-i18next", () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en", language: "en" } }),
 }));
 
 vi.mock("@/components/theme-provider", () => ({

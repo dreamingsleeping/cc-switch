@@ -19,6 +19,13 @@ const TENCENT_TOKEN_PLAN_MODELS_URL =
 
 export interface FetchedModel {
   id: string;
+  displayName?: string;
+  qoderCatalogMetadata?: {
+    multiplier?: number;
+    contextWindow?: number;
+    reasoningEfforts?: string[];
+    defaultReasoningLevel?: string;
+  };
   ownedBy: string | null;
   billing?: { auto_discount?: number };
   /** Marker for the Copilot virtual Auto entry; it is not an upstream model. */
@@ -233,5 +240,9 @@ export function showFetchModelsError(
   }
 
   // 通用兜底
-  toast.error(t("providerForm.fetchModelsFailed"));
+  const safeDetail = msg
+    .replace(/Bearer\s+\S+/gi, "Bearer [redacted]")
+    .replace(/\b[a-f0-9]{64}\b/gi, "[redacted]")
+    .slice(0, 240);
+  toast.error(`${t("providerForm.fetchModelsFailed")}${safeDetail && safeDetail !== "null" && safeDetail !== "undefined" ? `：${safeDetail}` : ""}`);
 }

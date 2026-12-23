@@ -1,0 +1,12 @@
+{
+  "version": "4.0.77",
+  "items": [
+    {
+      "type": "improve",
+      "zh": "修复双区账号隔离与网页登录，安装包附带完整许可。",
+      "zh-TW": "修复双区账号隔离与网页登录，安装包附带完整许可。",
+      "en": "Fix regional account isolation and web sign-in; bundle licenses and notices.",
+      "ja": "地域別アカウントとWeb認証を修正。ライセンスを同梱。"
+    }
+  ]
+}

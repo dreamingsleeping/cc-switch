@@ -403,6 +403,13 @@ export function RequestLogTable({
     const fullTime = formatLogFullTime(log.createdAt);
     const providerLabel = getUsageProviderLabel(log.providerName, t);
     const provider = providerLabel.shortLabel;
+    const qoder = !!log.qoderUsage || /^qoder-(cn|global)-/.test(log.model);
+    const tokensKnown = !qoder || log.qoderUsage?.token_status === "PRESENT";
+    const freshKnown =
+      !qoder ||
+      (tokensKnown &&
+        log.qoderUsage?.cache_read_input_tokens != null &&
+        log.qoderUsage?.cache_creation_input_tokens != null);
     const exactTps = formatOutputTokensPerSecond(log);
     // 会话日志导入的请求没有首字计时，速度是按日志时间戳估的，前面带 ≈
     const estimatedTps =
@@ -563,12 +570,14 @@ export function RequestLogTable({
               : fmtInt(freshInput, locale)
           }
         >
-          {formatTokensCompact(freshInput, locale)}
+          {freshKnown ? formatTokensCompact(freshInput, locale) : "未提供"}
         </td>
       ),
       output: (
         <td className={usageTable.td} title={fmtInt(log.outputTokens, locale)}>
-          {formatTokensCompact(log.outputTokens, locale)}
+          {tokensKnown
+            ? formatTokensCompact(log.outputTokens, locale)
+            : "未提供"}
         </td>
       ),
       cacheRead: (
@@ -579,7 +588,13 @@ export function RequestLogTable({
             write: fmtInt(log.cacheCreationTokens, locale),
           })}
         >
-          {hasCache ? formatTokensCompact(log.cacheReadTokens, locale) : "—"}
+          {qoder
+            ? log.qoderUsage?.cache_read_input_tokens == null
+              ? "未提供"
+              : formatTokensCompact(log.cacheReadTokens, locale)
+            : hasCache
+              ? formatTokensCompact(log.cacheReadTokens, locale)
+              : "—"}
         </td>
       ),
       cacheWrite: (
@@ -625,7 +640,7 @@ export function RequestLogTable({
         >
           <HoverTip
             content={
-              costNotes.length > 0 ? (
+              !qoder && costNotes.length > 0 ? (
                 <>
                   {[costUsd, ...costNotes].filter(Boolean).map((line) => (
                     <div key={line}>{line}</div>
@@ -638,9 +653,21 @@ export function RequestLogTable({
           >
             <span
               className="inline-flex items-center gap-1"
-              title={costNotes.length > 0 ? undefined : costUsd}
+              title={
+                qoder
+                  ? "Qoder 官方回报的 Credits，不折算美元；缺失用量不代表免费"
+                  : costNotes.length > 0
+                    ? undefined
+                    : costUsd
+              }
             >
-              {unpriced ? t("usage.unpriced") : money(log.totalCostUsd, 4)}
+              {qoder
+                ? log.qoderUsage?.credits == null
+                  ? "Credits 未提供"
+                  : `${log.qoderUsage.credits.toLocaleString(locale, { maximumFractionDigits: 6 })} Credits`
+                : unpriced
+                  ? t("usage.unpriced")
+                  : money(log.totalCostUsd, 4)}
               {tiers.longContext && <PricingMark kind="longContext" />}
               {tiers.period && <PricingMark kind={tiers.period} />}
             </span>

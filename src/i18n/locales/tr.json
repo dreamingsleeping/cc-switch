@@ -49,7 +49,10 @@
     "collapse": "Daralt",
     "more": "Diğer",
     "retry": "Yeniden dene",
-    "required": "gerekli"
+    "required": "gerekli",
+    "cn": "China",
+    "global": "Global",
+    "update": "Update"
   },
   "firstRunNotice": {
     "title": "CC Switch’e hoş geldiniz",
@@ -5478,7 +5481,8 @@
       "claudeHelpTerminal": "Resmi Claude Code abonelik hesapları (Pro / Max / Team). Claude yapılandırma klasörü Ayarlar'da geçersiz kılınmış, bu yüzden kart değiştirmek Claude Code'un oturumunu değiştirmez. Resmi bir kartta hesap seçin ve karttaki Terminal aç seçeneğini kullanın.",
       "claudeHelpWsl": "Resmi Claude Code abonelik hesapları (Pro / Max / Team). Claude yapılandırma klasörü WSL'deyken henüz desteklenmiyor.",
       "claudeHelp": "Resmi Claude Code abonelik hesapları (Pro / Max / Team). Resmi bir Claude kartında hesap seçin: karta geçtiğinizde Claude Code'un oturumu hemen o hesaba değişir. Birden çok hesabı aynı anda kullanmak için karttaki Terminal aç seçeneğini kullanın. Oturum belirteçleri bu bilgisayarda kalır; hiçbir zaman yüklenmez, yenilenmez veya oturumu kapatılmaz. İlk geçişte Claude Code'un o an oturum açtığı hesap kaydedilir; geçiş yapmak Remote Control'ü sonlandırır ve istem önbelleğini yeniden oluşturur.",
-      "workbuddyHelp": "{{app}} masaüstü uygulamasının resmi oturumu. CC Switch sizin yerinize {{app}}'de oturum açamaz; yalnızca {{app}}'nin oturum açtığı hesabı (oturum dosyalarının anlık görüntüsü) kaydedebilir. Hesap değiştirmek için hesabın … menüsünden “{{app}} için bu hesaba geç” seçeneğini kullanın ya da sağlayıcı listesinde bu hesaba bağlı WorkBuddy Resmi Oturum kartını ekleyin (aynı anda yalnızca bir resmi kart eklenmiş olur). Anlık görüntüler yalnızca bu bilgisayarda çalışır ve senkronize edilmez."
+      "workbuddyHelp": "{{app}} masaüstü uygulamasının resmi oturumu. CC Switch sizin yerinize {{app}}'de oturum açamaz; yalnızca {{app}}'nin oturum açtığı hesabı (oturum dosyalarının anlık görüntüsü) kaydedebilir. Hesap değiştirmek için hesabın … menüsünden “{{app}} için bu hesaba geç” seçeneğini kullanın ya da sağlayıcı listesinde bu hesaba bağlı WorkBuddy Resmi Oturum kartını ekleyin (aynı anda yalnızca bir resmi kart eklenmiş olur). Anlık görüntüler yalnızca bu bilgisayarda çalışır ve senkronize edilmez.",
+      "codebuddySdkHelp": "Official WorkBuddy / CodeBuddy SDK sign-in for Codex aggregation. China and Global accounts remain separate."
     },
     "addAccount": "Hesap ekle",
     "accountMenu": "{{login}} için daha fazla eylem",
@@ -5656,7 +5660,9 @@
       "dragHandle": "{{service}} sırasını değiştir",
       "toggleLabel": "{{service}} göster",
       "allHidden": "Tüm hizmetler gizlendi. Tekrar göstermek için Özelleştir seçeneğini kullanın."
-    }
+    },
+    "codebuddySdkStatusLoadFailed": "Failed to load CodeBuddy SDK accounts. Try again.",
+    "codebuddySdkEmpty": "No signed-in WorkBuddy / CodeBuddy SDK accounts."
   },
   "kimi": {
     "oauth": {
@@ -6020,5 +6026,49 @@
       "removeHint": "Qoder aynı anda yalnızca bir hesapta oturum açabilir. Geçmek için başka bir resmi kart ekleyin",
       "statusLoading": "Hesaplar yükleniyor…"
     }
+  },
+  "sdkRuntime": {
+    "title": "SDK components",
+    "heading": "SDK components · 4",
+    "check": "Check SDK updates",
+    "help": "SDKs serve the model gateway and are managed separately from standalone CLIs. Update official SDKs without reinstalling CC Switch.",
+    "cli": "Companion CLI",
+    "shared": "WorkBuddy / CodeBuddy share the official SDK; regional accounts stay separate.",
+    "available": "Available version",
+    "pending": "Updated; pending load",
+    "update": "Update SDK",
+    "footer": "Check each official SDK independently. Update only the selected entry; keep accounts and chats without restarting the gateway."
+  },
+  "workbuddyEdition": {
+    "label": "WorkBuddy sign-in edition",
+    "cn": "WorkBuddy China",
+    "global": "WorkBuddy AI Global"
+  },
+  "run7Edition": {
+    "title": "CC Switch (run7.cc edition)",
+    "subtitle": "(run7.cc edition)",
+    "baseline": "Upstream {{version}} · run7.cc r{{revision}}"
+  },
+  "codebuddySdk": {
+    "region": "SDK sign-in region",
+    "account": "Select SDK account",
+    "gatewayHint": "Sign-in and account removal save configuration. Finish active requests before loading accounts and fetching models.",
+    "pendingAccountHint": "This account is already in the WorkBuddy Authorization Center. Complete official SDK sign-in for its region before first use.",
+    "authStatus": "WorkBuddy / CodeBuddy official SDK sign-in",
+    "notAuthenticated": "Not signed in",
+    "selectAccount": "Select a signed-in SDK account",
+    "hint": "Choose a region and complete official sign-in in your browser.",
+    "addOrReauth": "Add account or sign in again",
+    "login": "Sign in",
+    "manage": "Manage accounts",
+    "waiting": "Waiting for official sign-in…",
+    "retry": "Retry",
+    "removeSelected": "Remove selected account…",
+    "statusLoadFailed": "Failed to load SDK account status.",
+    "loginRequired": "Complete official SDK sign-in first.",
+    "selectAccountRequired": "Select an SDK account."
+  },
+  "qoderPat": {
+    "label": "Qoder personal access token (PAT)"
   }
 }

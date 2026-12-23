@@ -49,7 +49,10 @@
     "collapse": "Einklappen",
     "more": "Mehr",
     "retry": "Erneut versuchen",
-    "required": "erforderlich"
+    "required": "erforderlich",
+    "cn": "China",
+    "global": "Global",
+    "update": "Update"
   },
   "firstRunNotice": {
     "title": "Willkommen bei CC Switch",
@@ -5565,7 +5568,8 @@
       "workbuddyHelp": "Die offizielle Anmeldung der {{app}}-Desktop-App. CC Switch kann sich nicht für Sie bei {{app}} anmelden; es kann nur das Konto speichern, mit dem {{app}} angemeldet ist (ein Snapshot seiner Anmeldedateien). Um das Konto zu wechseln, wählen Sie im …-Menü des Kontos „{{app}} auf dieses Konto umstellen“ oder fügen Sie in der Anbieterliste die damit verknüpfte Karte „WorkBuddy Official Sign-in“ hinzu (es wird jeweils nur eine offizielle Karte hinzugefügt). Snapshots funktionieren nur auf diesem Computer und werden nicht synchronisiert.",
       "claudeHelpTerminal": "Offizielle Claude-Code-Abonnementkonten (Pro / Max / Team). Der Claude-Konfigurationsordner ist in den Optionen überschrieben, daher ändert der Kartenwechsel die Anmeldung von Claude Code nicht. Wählen Sie ein Konto auf einer offiziellen Karte und verwenden Sie „Terminal öffnen“ auf der Karte.",
       "claudeHelpWsl": "Offizielle Claude-Code-Abonnementkonten (Pro / Max / Team). Wird noch nicht unterstützt, solange der Claude-Konfigurationsordner in WSL liegt.",
-      "claudeHelp": "Offizielle Claude-Code-Abonnementkonten (Pro / Max / Team). Wählen Sie ein Konto auf einer offiziellen Claude-Karte: Nach dem Wechsel zur Karte ändert sich die Anmeldung von Claude Code sofort auf dieses Konto. Um mehrere Konten gleichzeitig zu nutzen, verwenden Sie „Terminal öffnen“ auf der Karte. Anmelde-Token bleiben auf diesem Computer und werden nie hochgeladen, erneuert oder abgemeldet. Beim ersten Wechsel wird das Konto gespeichert, mit dem Claude Code gerade angemeldet ist; der Wechsel beendet Remote Control und baut den Prompt-Cache neu auf."
+      "claudeHelp": "Offizielle Claude-Code-Abonnementkonten (Pro / Max / Team). Wählen Sie ein Konto auf einer offiziellen Claude-Karte: Nach dem Wechsel zur Karte ändert sich die Anmeldung von Claude Code sofort auf dieses Konto. Um mehrere Konten gleichzeitig zu nutzen, verwenden Sie „Terminal öffnen“ auf der Karte. Anmelde-Token bleiben auf diesem Computer und werden nie hochgeladen, erneuert oder abgemeldet. Beim ersten Wechsel wird das Konto gespeichert, mit dem Claude Code gerade angemeldet ist; der Wechsel beendet Remote Control und baut den Prompt-Cache neu auf.",
+      "codebuddySdkHelp": "Official WorkBuddy / CodeBuddy SDK sign-in for Codex aggregation. China and Global accounts remain separate."
     },
     "addAccount": "Konto hinzufügen",
     "accountMenu": "Weitere Aktionen für {{login}}",
@@ -5743,7 +5747,9 @@
       "dragHandle": "{{service}} neu anordnen",
       "toggleLabel": "{{service}} anzeigen",
       "allHidden": "Alle Dienste sind ausgeblendet. Über Anpassen lassen sie sich wieder einblenden."
-    }
+    },
+    "codebuddySdkStatusLoadFailed": "Failed to load CodeBuddy SDK accounts. Try again.",
+    "codebuddySdkEmpty": "No signed-in WorkBuddy / CodeBuddy SDK accounts."
   },
   "kimi": {
     "oauth": {
@@ -6020,5 +6026,49 @@
       "removeHint": "Qoder kann jeweils nur bei einem Konto angemeldet sein. Füge eine andere offizielle Karte hinzu, um zu wechseln",
       "statusLoading": "Konten werden geladen…"
     }
+  },
+  "sdkRuntime": {
+    "title": "SDK components",
+    "heading": "SDK components · 4",
+    "check": "Check SDK updates",
+    "help": "SDKs serve the model gateway and are managed separately from standalone CLIs. Update official SDKs without reinstalling CC Switch.",
+    "cli": "Companion CLI",
+    "shared": "WorkBuddy / CodeBuddy share the official SDK; regional accounts stay separate.",
+    "available": "Available version",
+    "pending": "Updated; pending load",
+    "update": "Update SDK",
+    "footer": "Check each official SDK independently. Update only the selected entry; keep accounts and chats without restarting the gateway."
+  },
+  "workbuddyEdition": {
+    "label": "WorkBuddy sign-in edition",
+    "cn": "WorkBuddy China",
+    "global": "WorkBuddy AI Global"
+  },
+  "run7Edition": {
+    "title": "CC Switch (run7.cc edition)",
+    "subtitle": "(run7.cc edition)",
+    "baseline": "Upstream {{version}} · run7.cc r{{revision}}"
+  },
+  "codebuddySdk": {
+    "region": "SDK sign-in region",
+    "account": "Select SDK account",
+    "gatewayHint": "Sign-in and account removal save configuration. Finish active requests before loading accounts and fetching models.",
+    "pendingAccountHint": "This account is already in the WorkBuddy Authorization Center. Complete official SDK sign-in for its region before first use.",
+    "authStatus": "WorkBuddy / CodeBuddy official SDK sign-in",
+    "notAuthenticated": "Not signed in",
+    "selectAccount": "Select a signed-in SDK account",
+    "hint": "Choose a region and complete official sign-in in your browser.",
+    "addOrReauth": "Add account or sign in again",
+    "login": "Sign in",
+    "manage": "Manage accounts",
+    "waiting": "Waiting for official sign-in…",
+    "retry": "Retry",
+    "removeSelected": "Remove selected account…",
+    "statusLoadFailed": "Failed to load SDK account status.",
+    "loginRequired": "Complete official SDK sign-in first.",
+    "selectAccountRequired": "Select an SDK account."
+  },
+  "qoderPat": {
+    "label": "Qoder personal access token (PAT)"
   }
 }

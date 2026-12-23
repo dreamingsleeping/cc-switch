@@ -54,6 +54,11 @@ vi.mock("@/components/settings/auth/WorkBuddyAccountSection", () => ({
 vi.mock("@/components/settings/auth/AutoQuotaToggle", () => ({
   AutoQuotaToggle: () => null,
 }));
+vi.mock("@/components/providers/forms/CodeBuddySdkAuthSection", () => ({
+  CodeBuddySdkAuthSection: ({ helpSide }: { helpSide?: string }) => (
+    <div data-testid="codebuddy-sdk" data-help-side={helpSide} />
+  ),
+}));
 vi.mock("@/components/providers/forms/CodebuddyAccountSection", () => ({
   CodebuddyAccountSection: ({ helpSide }: { helpSide?: string }) => (
     <div data-testid="codebuddy" data-help-side={helpSide} />
@@ -362,8 +367,9 @@ describe("AuthCenterPanel card order and visibility", () => {
     expect(cardHelpSides()).toEqual([
       ["copilot", "bottom"],
       ["xai", "bottom"],
-      ["codex", "top"],
+      ["codex", "bottom"],
     ]);
+    expect(screen.getByTestId("codebuddy-sdk")).toHaveAttribute("data-help-side", "top");
 
     // 只剩一张卡片（即使是原本垫底的 WorkBuddy）时贴近顶部，向下弹
     mocks.settings = {

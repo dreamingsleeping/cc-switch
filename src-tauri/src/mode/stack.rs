@@ -1864,6 +1864,37 @@ mod tests {
     }
 
     #[test]
+    fn qoder_sdk_member_uses_the_stack_prefix_and_restores_the_original_model_id() {
+        let mut qoder = provider(
+            "qoder-sdk",
+            "Qoder Official SDK（订阅）",
+            Some("qoder"),
+            json!({}),
+        );
+        let model = "qoder-cn-7d963f65d1ede1bd9416a5f55575efe0";
+        qoder.settings_config = json!({
+            "auth": { "OPENAI_API_KEY": "local-gateway-key" },
+            "config": format!(
+                "model_provider = \"custom\"\nmodel = \"{model}\"\n\n[model_providers.custom]\nname = \"qoder_sdk\"\nbase_url = \"http://127.0.0.1:8090/v1\"\nwire_api = \"responses\"\nrequires_openai_auth = true"
+            ),
+            "modelCatalog": {
+                "models": [{ "model": model, "displayName": "Qoder · 国内 / DeepSeek-Flash" }]
+            },
+        });
+
+        let id = format!("ccs-qoder-sdk/{model}");
+        assert_eq!(codex_model_ids("qoder-sdk", &qoder), vec![id.clone()]);
+        assert_eq!(
+            decode(&AppType::Codex, &id),
+            Decoded::Stack {
+                key: "qoder-sdk",
+                model,
+                one_m: false
+            }
+        );
+    }
+
+    #[test]
     fn plain_models_do_not_read_any_state() {
         let fx = fixture();
         // 状态文件坏了也不影响普通请求：不带保留前缀时根本不读。

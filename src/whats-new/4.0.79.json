@@ -1,0 +1,12 @@
+{
+  "version": "4.0.79",
+  "items": [
+    {
+      "type": "improve",
+      "zh": "获取模型前等待网关就绪，并显示加载失败原因。",
+      "zh-TW": "获取模型前等待网关就绪，并显示加载失败原因。",
+      "en": "Wait for the gateway before fetching models; show account-loading failures.",
+      "ja": "モデル取得前にゲートウェイ準備を待ち、失敗理由を表示。"
+    }
+  ]
+}

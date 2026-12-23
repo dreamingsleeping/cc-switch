@@ -110,6 +110,7 @@ import {
 } from "./installCommands";
 import { InstallCommandsDialog } from "./InstallCommandsDialog";
 import { ManualUninstallDialog } from "./ManualUninstallDialog";
+import { SdkRuntimePanel } from "./SdkRuntimePanel";
 import {
   ENV_BADGE_CONFIG,
   TOOL_APP_IDS,
@@ -996,6 +997,7 @@ export function AppsPage() {
               )}
             </section>
           ))}
+          <SdkRuntimePanel />
         </div>
       </div>
 

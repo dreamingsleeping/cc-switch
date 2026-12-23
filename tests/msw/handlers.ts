@@ -44,6 +44,10 @@ const withJson = async <T>(request: Request): Promise<T> => {
 const success = <T>(payload: T) => HttpResponse.json(payload as any);
 
 export const handlers = [
+  http.post(`${TAURI_ENDPOINT}/get_sdk_runtime_status`, () =>
+    HttpResponse.json({components: [], loadedComponents: null, latestComponents: null,
+      installedVersion: null, availableVersion: null, updateAvailable: false, pendingLoad: false}),
+  ),
   http.post("http://tauri.local/get_qoder_auth_status", () =>
     HttpResponse.json({ installed: true, loggedIn: false }),
   ),
@@ -699,6 +703,10 @@ export const handlers = [
       error: null,
     }),
   ),
+  // 新 SDK 授权区在表单初始化时读取账号；默认测试环境没有已授权账号。
+  http.post(`${TAURI_ENDPOINT}/codebuddy_sdk_list_accounts`, () => success([])),
+  http.post(`${TAURI_ENDPOINT}/get_qoder_gateway_status`, () => success({phase: "stopped", message: "Not started", pid: null, port: 8090, launcherAvailable: false, lastError: null})),
+  http.post(`${TAURI_ENDPOINT}/get_qoder_gateway_queue_status`, () => success([])),
   http.post(`${TAURI_ENDPOINT}/workbuddy_account_live_state`, () =>
     success({
       edition: "cn",

@@ -1,6 +1,5 @@
 use crate::error::AppError;
 use tauri::{AppHandle, Emitter};
-use tauri_plugin_updater::UpdaterExt;
 
 /// 应用更新下载进度（通过 `update-download-progress` 事件发给前端）。
 #[derive(Clone, serde::Serialize)]
@@ -438,7 +437,7 @@ pub async fn install_update_and_restart(app: AppHandle) -> Result<bool, String> 
     let Some(_installing) = crate::app_update::begin_install() else {
         return Err("正在安装更新，请稍候".to_string());
     };
-    let checked = match crate::app_update::build_updater(&app)?.check().await {
+    let checked = match crate::app_update::check_update(&app).await {
         Ok(update) => update,
         Err(e) => {
             if let Some((update, bytes)) = crate::app_update::any_pending() {
@@ -557,14 +556,7 @@ pub async fn download_app_update(
 /// 升级无法解决，而不是让其反复尝试。
 #[tauri::command]
 pub async fn check_app_update_available(app: AppHandle) -> Result<Option<String>, String> {
-    let updater = app
-        .updater_builder()
-        .build()
-        .map_err(|e| format!("初始化更新器失败: {e}"))?;
-    let update = updater
-        .check()
-        .await
-        .map_err(|e| format!("检查更新失败: {e}"))?;
+    let update = crate::app_update::check_update(&app).await?;
     Ok(update.map(|u| u.version))
 }
 
