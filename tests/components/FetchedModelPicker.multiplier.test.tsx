@@ -22,6 +22,12 @@ it("选择器显示各模型倍率，零倍率保留，缺失不补零，同名�
             qoderCatalogMetadata: { multiplier: 0.03 },
           },
           { id: "auto", displayName: "Auto", ownedBy: "codebuddy-global" },
+          {
+            id: "qoder-hy4",
+            displayName: "Hy4",
+            ownedBy: "qoder-cn",
+            qoderCatalogMetadata: { multiplier: 0.29 },
+          },
         ]}
         configuredModelIds={[]}
         onApply={onApply}
@@ -37,6 +43,12 @@ it("选择器显示各模型倍率，零倍率保留，缺失不补零，同名�
   expect(within(rows[0]).getByText("0.00×")).toBeInTheDocument();
   expect(within(rows[1]).getByText("0.03×")).toBeInTheDocument();
   expect(rows[2].textContent).not.toContain("×");
+  expect(screen.getByTitle("flash-sg").nextElementSibling).toHaveTextContent(
+    "0.03×",
+  );
+  expect(screen.getByTitle("qoder-hy4").nextElementSibling).toHaveTextContent(
+    "0.29×",
+  );
   fireEvent.click(within(rows[1]).getByRole("checkbox"));
   fireEvent.click(
     screen.getByRole("button", { name: "providerForm.modelPicker.apply" }),

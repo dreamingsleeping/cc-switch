@@ -276,14 +276,16 @@ function FetchedModelPickerBody({
           checked={draft.has(id)}
           onChange={(event) => setChecked([id], event.target.checked)}
         />
-        <span className="min-w-0 flex-1 truncate text-body" title={id}>
-          {displayName ?? id}
-        </span>
-        {multiplier !== undefined && (
-          <span className="w-14 shrink-0 text-end text-caption tabular-nums text-fg-2">
-            {multiplier.toFixed(2)}×
+        <span className="flex min-w-0 flex-1 items-baseline gap-1.5 text-body">
+          <span className="min-w-0 truncate" title={id}>
+            {displayName ?? id}
           </span>
-        )}
+          {multiplier !== undefined && (
+            <span className="shrink-0 text-caption tabular-nums text-fg-2">
+              {multiplier.toFixed(2)}×
+            </span>
+          )}
+        </span>
         {summaries.has(id) && (
           <span className="shrink-0 text-caption tabular-nums text-fg-2">
             {summaries.get(id)}
