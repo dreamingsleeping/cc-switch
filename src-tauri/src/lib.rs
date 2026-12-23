@@ -63,6 +63,7 @@ mod proxy;
 mod qoder_accounts;
 pub mod qoder_config;
 mod qoder_gateway;
+mod sdk_runtime;
 pub mod qoder_models;
 mod services;
 mod session_manager;
@@ -1694,6 +1695,9 @@ pub fn run() {
             commands::get_settings,
             commands::save_settings,
             qoder_gateway::get_qoder_gateway_status,
+            sdk_runtime::get_sdk_runtime_status,
+            sdk_runtime::check_sdk_runtime_updates,
+            sdk_runtime::install_sdk_runtime_update,
             qoder_gateway::start_qoder_gateway,
             qoder_gateway::stop_qoder_gateway,
             qoder_gateway::restart_qoder_gateway,

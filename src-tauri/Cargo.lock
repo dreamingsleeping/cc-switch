@@ -768,7 +768,7 @@ dependencies = [
 
 [[package]]
 name = "cc-switch"
-version = "4.0.79"
+version = "4.0.80"
 dependencies = [
  "aho-corasick",
  "anyhow",
@@ -798,6 +798,7 @@ dependencies = [
  "json5",
  "libc",
  "log",
+ "minisign-verify",
  "objc2",
  "objc2-app-kit",
  "objc2-foundation",

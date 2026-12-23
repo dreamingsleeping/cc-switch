@@ -54,8 +54,14 @@ Copy-SidecarPath 'scripts'
 Copy-SidecarPath 'config'
 Copy-SidecarPath 'runtime\node-tools\node_modules\node\bin\node.exe' 'runtime\node-tools\node_modules\node\bin\node.exe'
 Copy-SidecarPath 'runtime\audit-tools\node_modules\bun\bin\bun.exe' 'runtime\audit-tools\node_modules\bun\bin\bun.exe'
-Copy-SidecarPath 'runtime\dependency-upgrade-20261207\codebuddy-sdk\node_modules'
-Copy-SidecarPath 'runtime\dependency-upgrade-20261207\codebuddy-sdk\bun.lock'
+$codebuddyPin = Get-Content -LiteralPath (Join-Path $source 'config\model-integration-codebuddy-sdk.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+$codebuddyPathMatch = [regex]::Match($codebuddyPin.root, '^(runtime/[A-Za-z0-9._/-]+/codebuddy-sdk)/node_modules/@tencent-ai/agent-sdk$')
+if (-not $codebuddyPathMatch.Success -or $codebuddyPin.root -match '(^|/)\.\.(/|$)') {
+    throw 'CODEBUDDY_SDK_STAGE_PIN_INVALID'
+}
+$codebuddyInstall = $codebuddyPathMatch.Groups[1].Value
+Copy-SidecarPath ($codebuddyInstall + '/node_modules')
+Copy-SidecarPath $codebuddyPin.lock_file
 foreach ($name in @('sdk-cn', 'sdk-global')) {
     Copy-SidecarPath ('runtime\dependency-upgrade-20261218\' + $name)
 }

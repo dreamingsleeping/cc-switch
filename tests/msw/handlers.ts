@@ -44,6 +44,10 @@ const withJson = async <T>(request: Request): Promise<T> => {
 const success = <T>(payload: T) => HttpResponse.json(payload as any);
 
 export const handlers = [
+  http.post(`${TAURI_ENDPOINT}/get_sdk_runtime_status`, () =>
+    HttpResponse.json({components: [], loadedComponents: null, latestComponents: null,
+      installedVersion: null, availableVersion: null, updateAvailable: false, pendingLoad: false}),
+  ),
   http.post("http://tauri.local/get_qoder_auth_status", () =>
     HttpResponse.json({ installed: true, loggedIn: false }),
   ),

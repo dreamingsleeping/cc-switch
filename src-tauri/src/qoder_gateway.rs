@@ -46,6 +46,7 @@ impl Default for QoderGatewayStatus {
 struct GatewayInner {
     child: Option<Box<dyn process_wrap::tokio::ChildWrapper>>,
     pid: Option<u32>,
+    loaded_root: Option<PathBuf>,
 }
 
 #[derive(Clone)]
@@ -93,7 +94,7 @@ impl QoderGateway {
         self.resolve_launcher().is_some() || self.archive_path().is_some()
     }
 
-    async fn prepare_launcher(&self) -> Result<PathBuf, String> {
+    async fn prepare_bundled_launcher(&self) -> Result<PathBuf, String> {
         if let Some(launcher) = self.resolve_launcher() {
             return Ok(launcher);
         }
@@ -128,6 +129,19 @@ impl QoderGateway {
             .ok_or_else(|| "CODEBUDDY_SDK_SIDECAR_ROOT_INVALID".to_string())
     }
 
+    async fn prepare_launcher(&self) -> Result<PathBuf, String> {
+        let bundled = self.prepare_bundled_launcher().await?;
+        let root = bundled.parent().and_then(|p| p.parent()).ok_or("SDK 组件目录无效")?;
+        let selected = crate::sdk_runtime::selected_root(&self.app, root)?;
+        let launcher = launcher_in_root(&selected);
+        if !launcher.is_file() { return Err("SDK 更新包缺少网关启动入口".into()); }
+        Ok(launcher)
+    }
+
+    pub async fn loaded_sidecar_root(&self) -> Option<PathBuf> {
+        self.inner.lock().await.loaded_root.clone()
+    }
+
     fn set_status(&self, status: QoderGatewayStatus) {
         if let Ok(mut current) = self.status.lock() {
             *current = status;
@@ -150,6 +164,7 @@ impl QoderGateway {
             if exit.is_some() {
                 inner.child = None;
                 inner.pid = None;
+                inner.loaded_root = None;
             }
             exit
         };
@@ -260,6 +275,7 @@ impl QoderGateway {
             let stderr = child.stderr().take();
             inner.child = Some(child);
             inner.pid = launcher_pid;
+            inner.loaded_root = launcher.parent().and_then(|p| p.parent()).map(Path::to_path_buf);
             drop(inner);
 
             self.set_status(QoderGatewayStatus {
@@ -301,6 +317,7 @@ impl QoderGateway {
         let child = {
             let mut inner = self.inner.lock().await;
             inner.pid = None;
+            inner.loaded_root = None;
             inner.child.take()
         };
         if let Some(mut child) = child {
@@ -350,7 +367,7 @@ fn launcher_in_root(root: &Path) -> PathBuf {
     root.join("scripts/start_qoder_sdk_gateway.ps1")
 }
 
-fn sha256_file(path: &Path) -> Result<String, String> {
+pub(crate) fn sha256_file(path: &Path) -> Result<String, String> {
     let mut file = File::open(path).map_err(|error| format!("QODER_SDK_GATEWAY_ARCHIVE_OPEN_FAILED: {error}"))?;
     let mut hasher = Sha256::new();
     let mut buffer = [0u8; 1024 * 1024];
@@ -362,7 +379,7 @@ fn sha256_file(path: &Path) -> Result<String, String> {
     Ok(format!("{:x}", hasher.finalize()))
 }
 
-fn extract_sidecar_if_needed(archive: &Path, root: &Path) -> Result<(), String> {
+pub(crate) fn extract_sidecar_if_needed(archive: &Path, root: &Path) -> Result<(), String> {
     let digest = sha256_file(archive)?;
     let marker = root.join(".archive.sha256");
     if launcher_in_root(root).is_file()

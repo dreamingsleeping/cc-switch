@@ -1,8 +1,10 @@
 # Changelog
 
-## 未发布
+## [4.0.80] - 2026-12-24
 
-- 模型选择弹窗显示 SDK 官方目录倍率；保留 `0.00×`，缺失不补零，同名模型按原 ID 独立选择。需同时加载包含倍率字段的新网关输入，本次没有升级 SDK。
+- 应用页增加 Qoder／CodeBuddy 国内及国际四项 SDK 管理。SDK 与接线通过独立签名组件包更新，保留原账号、聊天和在途版本，后续无需重新编译客户端。
+- WorkBuddy／CodeBuddy 双区 SDK 升级候选为 0.3.318，配套 CLI 2.191.6，路径按受审 pin 读取。
+- 模型选择弹窗显示 SDK 官方目录倍率；保留 `0.00×`，缺失不补零，同名模型按原 ID 独立选择。
 
 All notable changes to CC Switch will be documented in this file.
 

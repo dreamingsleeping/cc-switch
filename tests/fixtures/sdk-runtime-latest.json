@@ -1,0 +1,32 @@
+{
+  "schema": "ccswitch-sdk-runtime/v1",
+  "protocol": 1,
+  "platform": "windows-x64",
+  "generation": 2026122401,
+  "version": "2026.12.24-1",
+  "components": [
+    {
+      "id": "qoder-cn",
+      "version": "1.0.63",
+      "cliVersion": "1.2.0"
+    },
+    {
+      "id": "qoder-global",
+      "version": "1.0.63",
+      "cliVersion": "1.2.0"
+    },
+    {
+      "id": "codebuddy-cn",
+      "version": "0.3.318",
+      "cliVersion": "2.191.6"
+    },
+    {
+      "id": "codebuddy-global",
+      "version": "0.3.318",
+      "cliVersion": "2.191.6"
+    }
+  ],
+  "sha256": "e9a60d03cf9ff15192b873e060f316e4a63a4d74cab8f34259e56723ecc283be",
+  "bytes": 331599200,
+  "downloadUrl": "https://github.com/dreamingsleeping/cc-switch/releases/download/runqu-sdk-runtime/sdk-runtime-2026.12.24-1.zip"
+}
