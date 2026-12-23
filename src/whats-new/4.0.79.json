@@ -1,0 +1,12 @@
+{
+  "version": "4.0.79",
+  "items": [
+    {
+      "type": "fix",
+      "zh": "获取 WorkBuddy/CodeBuddy SDK 模型目录前等待本机网关就绪；加载账号显示实际启动结果及失败原因。",
+      "en": "Wait for the local gateway before loading the WorkBuddy/CodeBuddy SDK model catalog, and show the actual account loading result.",
+      "zh-TW": "取得 WorkBuddy/CodeBuddy SDK 模型目錄前等待本機閘道就緒；載入帳號顯示實際啟動結果及失敗原因。",
+      "ja": "WorkBuddy/CodeBuddy SDK のモデル一覧取得前にローカルゲートウェイの準備を待機し、アカウント読み込み結果を表示します。"
+    }
+  ]
+}
