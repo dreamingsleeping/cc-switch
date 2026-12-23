@@ -30,9 +30,12 @@ def url(package, version, name):
 
 
 def download(package, version, name, destination):
+    import time
+    started = time.monotonic()
     request = urllib.request.Request(url(package, version, name), headers={"JOB-TOKEN": os.environ["CI_JOB_TOKEN"]})
     with urllib.request.urlopen(request, timeout=300) as response, Path(destination).open("wb") as output:
         shutil.copyfileobj(response, output, 1024 * 1024)
+    print(f"NAS_TRANSFER downloaded name={name} bytes={Path(destination).stat().st_size} seconds={time.monotonic()-started:.3f}")
 
 
 def upload(path):
@@ -56,6 +59,7 @@ def stage(source):
     cache.mkdir(parents=True, exist_ok=True)
     cached = cache / (checksum + ".zip")
     if not cached.is_file() or digest(cached) != checksum:
+        print("NAS_SIDECAR_CACHE miss")
         temporary = cache / (checksum + f".{os.getpid()}.tmp")
         try:
             download("runqu-build-inputs", version, "qoder-sidecar.zip", temporary)
@@ -64,6 +68,8 @@ def stage(source):
             temporary.replace(cached)
         finally:
             temporary.unlink(missing_ok=True)
+    else:
+        print("NAS_SIDECAR_CACHE hit")
     shutil.copyfile(cached, archive)
     if digest(archive) != checksum:
         raise RuntimeError("Reviewed sidecar SHA-256 mismatch")
@@ -95,25 +101,29 @@ def spool(paths):
 def verify():
     result = ROOT / "nas-candidate"
     result.mkdir(exist_ok=True)
-    files = [MSI, "cc-switch.exe"]
+    download("ccswitch-nas-candidate", RUN, "nas-candidate-report.json", result / "report.json")
+    published = json.loads((result / "report.json").read_text())
+    if published.get("source_sha") != os.environ["CI_COMMIT_SHA"] or published.get("version") != VERSION:
+        raise ValueError("Published package source/version mismatch")
+    if MSI not in published["files"]:
+        raise ValueError("Signed installer is missing")
+    files = [name for name in [MSI, "cc-switch.exe"] if name in published["files"]]
     pub = json.loads((ROOT / "src-tauri/tauri.conf.json").read_text())["plugins"]["updater"]["pubkey"]
     pub_path = result / "updater.pub"
     pub_path.write_bytes(base64.b64decode(pub))
-    hashes = {}
     for name in files:
         item = result / name
         signature = result / (name + ".sig")
         download("ccswitch-nas-candidate", RUN, name, item)
         download("ccswitch-nas-candidate", RUN, signature.name, signature)
+        if digest(item) != published["files"][name] or digest(signature) != published["files"][signature.name]:
+            raise ValueError("Published artifact checksum mismatch")
         decoded = result / (name + ".minisig")
         decoded.write_bytes(base64.b64decode(signature.read_bytes()))
         subprocess.run(["minisign", "-Vm", str(item), "-x", str(decoded), "-p", str(pub_path)], check=True)
-        hashes[name] = digest(item)
-        hashes[signature.name] = digest(signature)
-    report = {"source_sha": os.environ["CI_COMMIT_SHA"], "version": VERSION, "pipeline": os.environ["CI_PIPELINE_URL"], "package_version": RUN, "files": hashes, "status": "signed-candidate", "native_windows_ice_validation_required_before_release": True}
+    report = published
     path = ROOT / "nas-candidate-report.json"
     path.write_text(json.dumps(report, indent=2) + "\n")
-    upload(path)
     print(json.dumps(report, indent=2))
 
 

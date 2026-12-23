@@ -13,7 +13,7 @@
   interruptible: false
   timeout: 2h
   variables:
-    GIT_STRATEGY: clone
+    GIT_STRATEGY: fetch
     GIT_DEPTH: "1"
     COREPACK_NPM_REGISTRY: "https://registry.npmmirror.com"
     npm_config_registry: "https://registry.npmmirror.com"
@@ -24,22 +24,10 @@ nas_windows_frontend:
   tags: [ccswitch-nas-package]
   image: {name: 'nas-distributed/ccswitch-node:20.20.2', entrypoint: [''], pull_policy: if-not-present}
   needs: []
-  cache: &nas_frontend_cache
-    key:
-      prefix: pnpm-10.12.3-node20-linux-amd64
-      files: [pnpm-lock.yaml]
-    paths: [.pnpm-store/]
-  script:
-    - corepack enable
-    - corepack prepare pnpm@10.12.3 --activate
-    - pnpm install --frozen-lockfile --prefer-offline --store-dir .pnpm-store
-    - pnpm typecheck
-    - pnpm test:unit tests/components/QoderGatewayPanel.test.tsx src/config/codexProviderPresets.test.ts tests/components/AboutSection.test.tsx tests/lib/whatsNew.test.ts tests/components/QoderRequestUsage.test.tsx tests/components/CodexFormFields.qoderAccount.test.tsx tests/components/CodeBuddySdkAuthSection.test.tsx tests/components/WorkBuddyEditionSelect.test.tsx
-    - pnpm build:renderer
-    - node .gitlab/nas-windows/collect_frontend_licenses.mjs node_modules nas-licenses/frontend
+  script: [sh .gitlab/nas-windows/frontend.sh]
   artifacts:
     paths: [dist/, nas-licenses/frontend/]
-    expire_in: 1 day
+    expire_in: 7 days
 
 .nas_windows_exe:
   extends: .nas_windows_candidate
@@ -50,7 +38,7 @@ nas_windows_frontend:
   script: [sh .gitlab/nas-windows/compile.sh]
   artifacts:
     paths: [nas-build/]
-    expire_in: 1 day
+    expire_in: 7 days
 
 nas_windows_compile:
   extends: .nas_windows_exe
