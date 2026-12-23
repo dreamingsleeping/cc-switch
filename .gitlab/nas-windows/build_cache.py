@@ -18,7 +18,7 @@ def input_key(source, checkout, compiler, manifest_path=None):
     source, checkout = Path(source), Path(checkout)
     tracked = subprocess.check_output(['git', 'ls-files', '-z'], cwd=checkout).decode().split('\0')
     paths = {name for name in tracked if name and not name.startswith('.gitlab/') and name != '.gitlab-ci.yml'}
-    paths.update('.gitlab/nas-windows/' + name for name in ['compile.sh', 'build_cache.py', 'phases.sh'])
+    paths.update('.gitlab/nas-windows/' + name for name in ['compile.sh', 'build_cache.py', 'phases.sh', 'collect_licenses.py', 'package_io.py', 'sidecar-input.json'])
     paths.update(str(p.relative_to(source)).replace('\\', '/') for p in (source / 'dist').rglob('*') if p.is_file())
     rows = []
     for name in sorted(paths):

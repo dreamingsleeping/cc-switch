@@ -37,13 +37,13 @@ class BuildCacheTests(unittest.TestCase):
     def test_key_changes_with_source_renderer_compiler_and_compile_script(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            for name in ['src/main.rs', 'dist/index.js', '.gitlab/nas-windows/compile.sh', '.gitlab/nas-windows/build_cache.py', '.gitlab/nas-windows/phases.sh']:
+            for name in ['src/main.rs', 'dist/index.js', *['.gitlab/nas-windows/' + name for name in ['compile.sh','build_cache.py','phases.sh','collect_licenses.py','package_io.py','sidecar-input.json']]]:
                 file = root / name; file.parent.mkdir(parents=True, exist_ok=True); file.write_text(name)
             subprocess.run(['git','init','--quiet'],cwd=root,check=True)
             subprocess.run(['git','add','.'],cwd=root,check=True)
             original = cache.input_key(root, root, 'compiler-1')
             self.assertNotEqual(original, cache.input_key(root, root, 'compiler-2'))
-            for name in ['src/main.rs','dist/index.js','.gitlab/nas-windows/compile.sh']:
+            for name in ['src/main.rs','dist/index.js','.gitlab/nas-windows/compile.sh','.gitlab/nas-windows/collect_licenses.py']:
                 file = root / name; before = file.read_text(); file.write_text('changed')
                 self.assertNotEqual(original,cache.input_key(root,root,'compiler-1'))
                 file.write_text(before)
