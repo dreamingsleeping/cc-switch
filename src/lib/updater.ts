@@ -1,5 +1,4 @@
 import { getVersion } from "@tauri-apps/api/app";
-import { invoke } from "@tauri-apps/api/core";
 
 export type UpdateChannel = "stable" | "beta";
 
@@ -45,12 +44,15 @@ export async function getCurrentVersion(): Promise<string> {
 }
 
 export async function checkForUpdate(
-  _opts: CheckOptions = {},
+  opts: CheckOptions = {},
 ): Promise<
   { status: "up-to-date" } | { status: "available"; info: UpdateInfo }
 > {
+  // 动态引入，避免在未安装插件时导致打包期问题
+  const { check } = await import("@tauri-apps/plugin-updater");
+
   const currentVersion = await getCurrentVersion();
-  const update = await invoke<ReadyUpdate | null>("check_private_app_update");
+  const update = await check({ timeout: opts.timeout ?? 30000 } as any);
 
   if (!update) {
     return { status: "up-to-date" };
@@ -58,8 +60,9 @@ export async function checkForUpdate(
 
   const info: UpdateInfo = {
     currentVersion,
-    availableVersion: update.version,
-    notes: update.notes ?? undefined,
+    availableVersion: (update as any).version ?? "",
+    notes: (update as any).notes,
+    pubDate: (update as any).date,
   };
 
   return { status: "available", info };

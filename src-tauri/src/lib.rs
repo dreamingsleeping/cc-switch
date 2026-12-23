@@ -45,6 +45,8 @@ mod linux_rpm_update;
 mod linux_window_geometry;
 pub mod live;
 #[cfg(target_os = "macos")]
+mod macos_tray_menu;
+#[cfg(target_os = "macos")]
 mod macos_tray_window;
 mod mcode_config;
 mod mcp;
@@ -62,9 +64,6 @@ mod provider_kind;
 mod proxy;
 mod qoder_accounts;
 pub mod qoder_config;
-mod qoder_gateway;
-mod sdk_runtime;
-mod sdk_official;
 pub mod qoder_models;
 mod services;
 mod session_manager;
@@ -1323,6 +1322,8 @@ pub fn run() {
             }
 
             let _tray = tray_builder.build(app)?;
+            #[cfg(target_os = "macos")]
+            macos_tray_menu::install(&_tray);
             #[cfg(target_os = "windows")]
             tray_compat::install(app.handle());
             crate::services::auto_sync::start_worker::<
@@ -1337,16 +1338,6 @@ pub fn run() {
             app.manage(services::desktop_app::DesktopApps::default());
             app.manage(services::kimi_oauth::KimiOAuthManager::default());
             app.manage(commands::QoderAuthState::default());
-            app.manage(commands::CodeBuddySdkAuthState::default());
-            {
-                let gateway = qoder_gateway::QoderGateway::new(app.handle().clone());
-                app.manage(gateway.clone());
-                tauri::async_runtime::spawn(async move {
-                    if let Err(error) = gateway.start().await {
-                        log::warn!("[QoderGateway] 自动启动未完成: {error}");
-                    }
-                });
-            }
 
             // 初始化 SkillService
             let skill_service = SkillService::new();
@@ -1657,7 +1648,6 @@ pub fn run() {
                 }
             }
 
-
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -1675,6 +1665,7 @@ pub fn run() {
             commands::get_claude_desktop_status,
             commands::get_agy_desktop_status,
             commands::get_dsh_desktop_status,
+            commands::get_opencode_desktop_status,
             commands::get_agy_admin_gateway_path,
             commands::get_claude_desktop_default_routes,
             commands::import_claude_desktop_providers_from_claude,
@@ -1695,22 +1686,6 @@ pub fn run() {
             commands::read_live_provider_settings,
             commands::get_settings,
             commands::save_settings,
-            qoder_gateway::get_qoder_gateway_status,
-            sdk_runtime::get_sdk_runtime_status,
-            sdk_runtime::check_sdk_runtime_updates,
-            sdk_runtime::install_sdk_runtime_update,
-            qoder_gateway::start_qoder_gateway,
-            qoder_gateway::stop_qoder_gateway,
-            qoder_gateway::restart_qoder_gateway,
-            qoder_gateway::copy_qoder_gateway_key_to_clipboard,
-            qoder_gateway::get_qoder_gateway_local_key,
-            qoder_gateway::get_qoder_gateway_queue_status,
-            qoder_gateway::add_qoder_gateway_account,
-            commands::codebuddy_sdk_start_login,
-            commands::codebuddy_sdk_poll_login,
-            commands::codebuddy_sdk_cancel_login,
-            commands::codebuddy_sdk_list_accounts,
-            commands::codebuddy_sdk_remove_account,
             commands::has_codex_unify_history_backup,
             commands::codex_forces_multi_agent_v2,
             commands::get_codex_session_compression,
@@ -1730,7 +1705,6 @@ pub fn run() {
             commands::get_auto_update_status,
             commands::download_app_update,
             commands::check_app_update_available,
-            app_update::check_private_app_update,
             commands::check_for_updates,
             commands::open_portable_update_download,
             commands::is_portable_mode,
@@ -1865,6 +1839,8 @@ pub fn run() {
             commands::delete_skill_backup,
             commands::install_skill_unified,
             commands::uninstall_skill_unified,
+            commands::get_missing_skills,
+            commands::remove_missing_skills,
             commands::restore_skill_backup,
             commands::toggle_skill_app,
             commands::scan_unmanaged_skills,
@@ -1918,6 +1894,7 @@ pub fn run() {
             commands::set_pricing_model_source,
             commands::get_proxy_stack,
             commands::set_proxy_stack_member,
+            commands::set_proxy_stack_role_bindings,
             commands::adopt_codex_stack_catalog,
             commands::restart_codex_app_server_daemon,
             commands::acknowledge_codex_stale_clients,
@@ -2209,7 +2186,6 @@ pub fn run() {
 /// 把接上代理的客户端都指回直连（模式和代理路由保留，下次启动再接上），再停止代理。
 /// 客户端不能一直指着代理：开机自启默认关闭，CC Switch 一关客户端就连不上了。
 pub async fn cleanup_before_exit(app_handle: &tauri::AppHandle) {
-    qoder_gateway::stop_before_exit(app_handle).await;
     // 「添加账号」登到一半就退出：写回被临时清空的 agy 登录
     if let Some(agy) = app_handle.try_state::<commands::AgyAccountState>() {
         agy.0.abandon_pending_logins().await;

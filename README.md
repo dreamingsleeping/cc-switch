@@ -1,15 +1,3 @@
-## Runqu Edition / 润趣特别版
-
-This is a Runqu-maintained fork of CC Switch. The upstream introduction and existing features are retained. Runqu adds Qoder subscription SDK Gateway and WorkBuddy / CodeBuddy TS SDK integration to the existing Codex aggregation flow, official sign-in through the shared Authorization Center, and separate regional credentials and worker profiles. Codex retains tool execution and approvals. Additional changes cover account ID reuse, quota-exhaustion messages, usage reporting, GitHub updates, and multi-NAS build/release tooling.
-
-Check each release for delivered versus pending capabilities. Domestic SDK inference and tool roundtrips have independent evidence; the separate international entry is being delivered for sign-in testing and does not yet establish live international acceptance. **Credit consumption has not been compared with the original Qoder under equivalent conditions and goals. No savings are claimed.**
-
-**[Runqu downloads and release notes](https://github.com/dreamingsleeping/cc-switch/releases) · [Licensing scope](LICENSING.md) · [Runqu-original MITNC-1.0](LICENSE-MITNC-1.0) · [Upstream MIT](LICENSE)**
-
-From this revision onward, copyrightable original additions and modifications owned by Runqu are licensed under MITNC-1.0. Upstream and third-party licenses and previously granted rights remain unchanged. NC means NO CLAUDE, not non-commercial. This custom license includes party-specific restrictions; the whole repository should not be presented as pure MIT or unrestricted standard open source.
-
----
-
 <div align="center">
 
 # CC Switch
@@ -627,6 +615,4 @@ For development setup, pre-submit checks, and architecture notes, see [CONTRIBUT
 
 ## License
 
-Upstream CC Switch is distributed under the [MIT License](LICENSE), © Jason Young.
-
-From this revision onward, all copyrightable original additions and modifications owned and licensable by Runqu, not only NAS build files, are distributed under [MITNC-1.0](LICENSE-MITNC-1.0). See [LICENSING.md](LICENSING.md) for scope. Upstream and third-party material and previously granted rights retain their applicable licenses.
+MIT © Jason Young

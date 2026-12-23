@@ -35,7 +35,6 @@ interface FetchedModelPickerProps {
   /** 列表里已有的模型 ID（调用方按自己的规则归一，如去掉 [1m]） */
   configuredModelIds: string[];
   onApply: (selection: FetchedModelSelection) => void;
-  refreshOnApply?: boolean;
   onFetch: () => void;
   isFetching: boolean;
   /**
@@ -66,7 +65,6 @@ export function FetchedModelPicker({
   models,
   configuredModelIds,
   onApply,
-  refreshOnApply,
   onFetch,
   isFetching,
   metadataSource,
@@ -117,11 +115,7 @@ export function FetchedModelPicker({
           models={models}
           configuredModelIds={configuredModelIds}
           onApply={(selection) => {
-            if (
-              refreshOnApply ||
-              selection.add.length > 0 ||
-              selection.remove.length > 0
-            ) {
+            if (selection.add.length > 0 || selection.remove.length > 0) {
               onApply(selection);
             }
             setOpen(false);
@@ -159,15 +153,14 @@ function FetchedModelPickerBody({
   const fetchedIds = new Set(models.map((model) => model.id));
   const extraIds = configured.filter((id) => !fetchedIds.has(id));
   const normalized = query.trim().toLowerCase();
-  const matches = (id: string, ownedBy?: string | null, displayName?: string) =>
+  const matches = (id: string, ownedBy?: string | null) =>
     (!onlySelected || draft.has(id)) &&
     (!normalized ||
       id.toLowerCase().includes(normalized) ||
-      !!displayName?.toLowerCase().includes(normalized) ||
       !!ownedBy?.toLowerCase().includes(normalized));
   const visibleExtra = extraIds.filter((id) => matches(id));
   const visibleFetched = models.filter((model) =>
-    matches(model.id, model.ownedBy, model.displayName),
+    matches(model.id, model.ownedBy),
   );
   const visibleIds = [...visibleExtra, ...visibleFetched.map((m) => m.id)];
   const allIds = [...extraIds, ...models.map((model) => model.id)];
@@ -260,31 +253,18 @@ function FetchedModelPickerBody({
 
   // 厂商列定宽，参数列才能上下对齐；没有一个模型带厂商时不占位。
   const showOwner = models.some((model) => model.ownedBy);
-  const renderRow = (
-    id: string,
-    ownedBy: string | null,
-    first: boolean,
-    displayName?: string,
-    multiplier?: number,
-  ) => (
+  const renderRow = (id: string, ownedBy: string | null, first: boolean) => (
     <li key={id} className={cn(!first && "border-t border-border")}>
       <label className="flex cursor-pointer items-center gap-2.5 py-2 pe-3 ps-3.5 hover:bg-subtle">
         <input
           type="checkbox"
           className={CHECKBOX_CLASS}
-          aria-label={displayName ?? id}
+          aria-label={id}
           checked={draft.has(id)}
           onChange={(event) => setChecked([id], event.target.checked)}
         />
-        <span className="flex min-w-0 flex-1 items-baseline gap-1.5 text-body">
-          <span className="min-w-0 truncate" title={id}>
-            {displayName ?? id}
-          </span>
-          {multiplier !== undefined && (
-            <span className="shrink-0 text-caption tabular-nums text-fg-2">
-              {multiplier.toFixed(2)}×
-            </span>
-          )}
+        <span className="min-w-0 flex-1 truncate text-body" title={id}>
+          {id}
         </span>
         {summaries.has(id) && (
           <span className="shrink-0 text-caption tabular-nums text-fg-2">
@@ -408,13 +388,7 @@ function FetchedModelPickerBody({
               visibleFetched.length > 0 &&
               groupHeading(t("providerForm.modelPicker.fromProvider"))}
             {visibleFetched.map((model, index) =>
-              renderRow(
-                model.id,
-                model.ownedBy,
-                index === 0,
-                model.displayName,
-                model.qoderCatalogMetadata?.multiplier,
-              ),
+              renderRow(model.id, model.ownedBy, index === 0),
             )}
           </ul>
         )}

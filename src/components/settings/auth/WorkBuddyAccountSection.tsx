@@ -30,7 +30,6 @@ import { WorkBuddyAccountQuota } from "@/components/settings/auth/AccountQuota";
 import type { WorkBuddyEdition, WorkBuddyQuota } from "@/lib/api/auth";
 import { useQuotaPlansByKey } from "@/lib/query/accountPlans";
 import { useWorkBuddyEdition } from "@/hooks/useWorkBuddyEdition";
-import {WorkBuddyEditionSelect} from "@/components/providers/WorkBuddyEditionSelect";
 
 const PROVIDER = "workbuddy_account";
 
@@ -62,13 +61,13 @@ export function WorkBuddyAccountSection({
   helpSide,
 }: WorkBuddyAccountSectionProps) {
   const edition = useWorkBuddyEdition();
-  return <div className="space-y-3"><WorkBuddyEditionSelect />{edition ? (
+  return edition ? (
     <WorkBuddyEditionAccountSection
       key={edition}
       edition={edition}
       helpSide={helpSide}
     />
-  ) : null}</div>;
+  ) : null;
 }
 
 function WorkBuddyEditionAccountSection({

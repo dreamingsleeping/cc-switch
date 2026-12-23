@@ -8,15 +8,17 @@ import { parseHeaderOverrideJson } from "@/lib/requestOverrides";
 const GENESIS_ORIGIN = "https://token.moi.matrixorigin.cn";
 const GENESIS_CHAT_MODELS_URL = `${GENESIS_ORIGIN}/v1/models?type=chat`;
 
+// 腾讯云 Token Plan 个人版已下线 api.lkeap.cloud.tencent.com/plan/v3/models
+// （返回 410001），迁移至 tokenhub.tencentmaas.com/plan/v3/models；
+// tokenhub.tencentmaas.com/plan/anthropic 同样未提供 /v1/models（404），
+// 仅 /plan/v3 留给后端默认推导。除 Claude Code 外的表单不读预设的 modelsUrl，
+// 在此按地址统一映射。
+const TENCENT_TOKEN_PLAN_LEGACY_ORIGIN = "https://api.lkeap.cloud.tencent.com";
+const TENCENT_TOKEN_PLAN_MODELS_URL =
+  "https://tokenhub.tencentmaas.com/plan/v3/models";
+
 export interface FetchedModel {
   id: string;
-  displayName?: string;
-  qoderCatalogMetadata?: {
-    multiplier?: number;
-    contextWindow?: number;
-    reasoningEfforts?: string[];
-    defaultReasoningLevel?: string;
-  };
   ownedBy: string | null;
   billing?: { auto_discount?: number };
   /** Marker for the Copilot virtual Auto entry; it is not an upstream model. */
@@ -102,6 +104,19 @@ export async function fetchModelsForConfig(
           endpoint.pathname === "/v1/")
       ) {
         modelsUrl = GENESIS_CHAT_MODELS_URL;
+      } else if (endpoint.origin === TENCENT_TOKEN_PLAN_LEGACY_ORIGIN) {
+        const normalizedPath = endpoint.pathname.replace(/\/+$/, "");
+        if (
+          normalizedPath === "/plan/anthropic" ||
+          normalizedPath === "/plan/v3"
+        ) {
+          modelsUrl = TENCENT_TOKEN_PLAN_MODELS_URL;
+        }
+      } else if (
+        endpoint.origin === "https://tokenhub.tencentmaas.com" &&
+        endpoint.pathname.replace(/\/+$/, "") === "/plan/anthropic"
+      ) {
+        modelsUrl = TENCENT_TOKEN_PLAN_MODELS_URL;
       }
     } catch {
       // Keep the native fetcher's normal validation for malformed URLs.
@@ -218,9 +233,5 @@ export function showFetchModelsError(
   }
 
   // 通用兜底
-  const safeDetail = msg
-    .replace(/Bearer\s+\S+/gi, "Bearer [redacted]")
-    .replace(/\b[a-f0-9]{64}\b/gi, "[redacted]")
-    .slice(0, 240);
-  toast.error(`${t("providerForm.fetchModelsFailed")}${safeDetail && safeDetail !== "null" && safeDetail !== "undefined" ? `：${safeDetail}` : ""}`);
+  toast.error(t("providerForm.fetchModelsFailed"));
 }

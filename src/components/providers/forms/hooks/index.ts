@@ -20,7 +20,6 @@ export { useZcodeFormState } from "./useZcodeFormState";
 export { useCopilotAuth } from "./useCopilotAuth";
 export { useCodexOauth } from "./useCodexOauth";
 export { useXaiOauth } from "./useXaiOauth";
-export { useCodeBuddySdkAuth } from "./useCodeBuddySdkAuth";
 export {
   useDraftEditorProjection,
   type EditorBaseChange,

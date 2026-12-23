@@ -105,7 +105,7 @@ fn parse_agy_models(output: &str) -> Vec<FetchedModel> {
     // falls back to the runtime's default model in account-login mode.
     names
         .into_values()
-        .map(|id| FetchedModel { id, qoder_catalog_metadata: None, display_name: None, owned_by: None })
+        .map(|id| FetchedModel { id, owned_by: None })
         .collect()
 }
 
@@ -190,7 +190,6 @@ fn parse_opencode_models(output: &str) -> Vec<OpenCodeModelRef> {
 #[allow(clippy::too_many_arguments)]
 #[tauri::command(rename_all = "camelCase")]
 pub async fn fetch_models_for_config(
-    gateway: tauri::State<'_, crate::qoder_gateway::QoderGateway>,
     base_url: String,
     api_key: String,
     is_full_url: Option<bool>,
@@ -200,11 +199,6 @@ pub async fn fetch_models_for_config(
     request_headers: Option<BTreeMap<String, String>>,
     include_non_chat_models: Option<bool>,
 ) -> Result<Vec<FetchedModel>, String> {
-    // SDK 目录依赖本机网关。启动返回只代表子进程已创建，须等目录初始化完成。
-    let target = models_url.as_deref().unwrap_or(&base_url);
-    if is_managed_sdk_catalog(target) {
-        gateway.ensure_ready().await?;
-    }
     // 与转发 / 检测路径共用 parse_custom_user_agent：非法 UA 静默忽略（不阻断取模型）。
     let user_agent = crate::provider::parse_custom_user_agent(custom_user_agent.as_deref())
         .ok()
@@ -222,31 +216,9 @@ pub async fn fetch_models_for_config(
     .await
 }
 
-fn is_managed_sdk_catalog(url: &str) -> bool {
-    reqwest::Url::parse(url).ok().is_some_and(|url| {
-        url.scheme() == "http" && url.host_str() == Some("127.0.0.1")
-            && url.port() == Some(8090)
-            && url.path().strip_prefix("/accounts/").is_some_and(|path| {
-                let account = path.split('/').next().unwrap_or_default();
-                account.strip_prefix("cb-cn-").or_else(|| account.strip_prefix("cb-global-"))
-                    .is_some_and(|id| id.len() == 32 && id.bytes().all(|b| b.is_ascii_hexdigit()))
-            })
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::{parse_agy_models, parse_opencode_models, OpenCodeModelRef};
-
-    #[test]
-    fn only_managed_sdk_catalog_starts_gateway() {
-        let path = format!("/accounts/cb-global-{}/v1/models", "a".repeat(32));
-        assert!(super::is_managed_sdk_catalog(&format!("http://127.0.0.1:8090{path}")));
-        for origin in ["https://127.0.0.1:8090", "http://example.com:8090", "http://127.0.0.1:8091"] {
-            assert!(!super::is_managed_sdk_catalog(&format!("{origin}{path}")));
-        }
-        assert!(!super::is_managed_sdk_catalog("http://127.0.0.1:8090/accounts/cb-global-invalid/v1/models"));
-    }
 
     #[test]
     fn parse_opencode_models_sorts_deduplicates_and_skips_malformed() {

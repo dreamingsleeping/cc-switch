@@ -195,7 +195,6 @@ import {
   useCopilotAuth,
   useCodexOauth,
   useXaiOauth,
-  useCodeBuddySdkAuth,
   useFormIssues,
   useModelIdIssues,
   useSoftSaveConfirm,
@@ -248,17 +247,11 @@ type PresetEntry = {
 
 function getPresetProviderType(
   preset: PresetEntry["preset"] | null | undefined,
-):
-  | "github_copilot"
-  | "codex_oauth"
-  | "xai_oauth"
-  | "codebuddy_sdk"
-  | undefined {
+): "github_copilot" | "codex_oauth" | "xai_oauth" | undefined {
   if (!preset || !("providerType" in preset)) return undefined;
   return preset.providerType === "github_copilot" ||
     preset.providerType === "codex_oauth" ||
-    preset.providerType === "xai_oauth" ||
-    preset.providerType === "codebuddy_sdk"
+    preset.providerType === "xai_oauth"
     ? preset.providerType
     : undefined;
 }
@@ -577,9 +570,6 @@ function ProviderFormFull({
     setSelectedCodexAccountId(
       resolveManagedAccountId(initialData?.meta, "codex_oauth"),
     );
-    setSelectedCodeBuddySdkAccountId(
-      resolveManagedAccountId(initialData?.meta, "codebuddy_sdk"),
-    );
     setSelectedAgyAccountId(
       resolveManagedAccountId(initialData?.meta, "agy_oauth"),
     );
@@ -806,12 +796,6 @@ function ProviderFormFull({
     accounts: xaiOauthAccounts,
   } = useXaiOauth();
 
-  const {
-    accounts: codeBuddySdkAccounts,
-    isStatusSuccess: isCodeBuddySdkStatusSuccess,
-    isStatusError: isCodeBuddySdkStatusError,
-  } = useCodeBuddySdkAuth();
-
   // 选中的 GitHub 账号 ID（多账号支持）
   const [selectedGitHubAccountId, setSelectedGitHubAccountId] = useState<
     string | null
@@ -824,10 +808,6 @@ function ProviderFormFull({
   const [selectedXaiAccountId, setSelectedXaiAccountId] = useState<
     string | null
   >(() => resolveManagedAccountId(initialData?.meta, "xai_oauth"));
-  const [selectedCodeBuddySdkAccountId, setSelectedCodeBuddySdkAccountId] =
-    useState<string | null>(() =>
-      resolveManagedAccountId(initialData?.meta, "codebuddy_sdk"),
-    );
   // Antigravity 第三方卡的网关选项（行的 `gateway` 对象：协议、模型 ID、CA 证书）
   const [agyGateway, setAgyGateway] = useState<AgyGatewayDraft>(() =>
     agyGatewayFromSettings(initialData?.settingsConfig),
@@ -1171,9 +1151,6 @@ function ProviderFormFull({
     [presetEntries, selectedPresetId],
   );
   const presetProviderType = getPresetProviderType(selectedPresetEntry?.preset);
-  const preset = selectedPresetEntry?.preset;
-  const codeBuddySdkRegion =
-    preset && "codeBuddySdkRegion" in preset ? preset.codeBuddySdkRegion : undefined;
   const initialProviderType = initialData?.meta?.providerType;
   const hasManagedCopilotIdentity =
     presetProviderType === "github_copilot" ||
@@ -1193,10 +1170,6 @@ function ProviderFormFull({
   const isXaiOauthProvider =
     (appId === "claude" || appId === "codex") &&
     (presetProviderType === "xai_oauth" || initialProviderType === "xai_oauth");
-  const isCodeBuddySdkProvider =
-    appId === "codex" &&
-    (presetProviderType === "codebuddy_sdk" ||
-      initialProviderType === "codebuddy_sdk");
   const wasCodexOfficialManagedOauthBound =
     appId === "codex" &&
     Boolean(resolveManagedAccountId(initialData?.meta, "codex_oauth"));
@@ -1969,40 +1942,6 @@ function ProviderFormFull({
       );
       return;
     }
-    if (isCodeBuddySdkProvider) {
-      if (isCodeBuddySdkStatusError || !isCodeBuddySdkStatusSuccess) {
-        toast.error(
-          t("codebuddySdk.statusLoadFailed", {
-            defaultValue: "无法加载 WorkBuddy／CodeBuddy SDK 账号状态，请重试。",
-          }),
-        );
-        return;
-      }
-      if (codeBuddySdkAccounts.length === 0) {
-        toast.error(
-          t("codebuddySdk.loginRequired", {
-            defaultValue: "请先登录 WorkBuddy／CodeBuddy 官方 SDK 账号",
-          }),
-        );
-        return;
-      }
-      if (
-        !selectedCodeBuddySdkAccountId ||
-        !codeBuddySdkAccounts.some(
-          (account) =>
-            account.id === selectedCodeBuddySdkAccountId &&
-            account.sdkReady && account.regionVerified &&
-            (!codeBuddySdkRegion || account.region === codeBuddySdkRegion),
-        )
-      ) {
-        toast.error(
-          t("codebuddySdk.selectAccountRequired", {
-            defaultValue: "请选择要绑定的 WorkBuddy／CodeBuddy SDK 账号",
-          }),
-        );
-        return;
-      }
-    }
 
     const selectedAccountExists = (
       accountId: string | null,
@@ -2358,9 +2297,7 @@ function ProviderFormFull({
         ? "codex_oauth"
         : isXaiOauthProvider
           ? "xai_oauth"
-          : isCodeBuddySdkProvider
-            ? "codebuddy_sdk"
-            : undefined;
+          : undefined;
 
     // 动过列表才存；清空了存空列表（什么都不发布），和没配（跟着映射）区分开。
     const stackModels =
@@ -2405,13 +2342,7 @@ function ProviderFormFull({
                   authProvider: "xai_oauth",
                   accountId: selectedXaiAccountId ?? undefined,
                 }
-              : isCodeBuddySdkProvider
-                ? {
-                    source: "managed_account",
-                    authProvider: "codebuddy_sdk",
-                    accountId: selectedCodeBuddySdkAccountId ?? undefined,
-                  }
-                : appId === "agy" &&
+              : appId === "agy" &&
                   category === "official" &&
                   selectedAgyAccountId
                 ? {
@@ -3093,11 +3024,6 @@ function ProviderFormFull({
                 isXaiOauthAuthenticated={isXaiOauthAuthenticated}
                 selectedXaiAccountId={selectedXaiAccountId}
                 onXaiAccountSelect={setSelectedXaiAccountId}
-                isCodeBuddySdkPreset={isCodeBuddySdkProvider}
-                codeBuddySdkRegion={codeBuddySdkRegion}
-                isCodeBuddySdkAuthenticated={codeBuddySdkAccounts.length > 0}
-                selectedCodeBuddySdkAccountId={selectedCodeBuddySdkAccountId}
-                onCodeBuddySdkAccountSelect={setSelectedCodeBuddySdkAccountId}
                 codexApiKey={codexApiKey}
                 onApiKeyChange={handleCodexApiKeyChange}
                 category={category}

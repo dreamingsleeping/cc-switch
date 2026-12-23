@@ -125,14 +125,6 @@ function useDetailSections(request: RequestLog) {
   const { money, moneyTitle } = useMoneyFormat();
   const usd = (value: string) => money(value, 4);
   const locale = getLocaleFromLanguage(getResolvedLang(i18n));
-  const qoder =
-    !!request.qoderUsage || /^qoder-(cn|global)-/.test(request.model);
-  const tokensKnown = !qoder || request.qoderUsage?.token_status === "PRESENT";
-  const freshKnown =
-    !qoder ||
-    (tokensKnown &&
-      request.qoderUsage?.cache_read_input_tokens != null &&
-      request.qoderUsage?.cache_creation_input_tokens != null);
   const freshInput = request.freshInputTokens;
   const isCacheInclusive = request.inputTokens !== freshInput;
   const unpriced = isUnpricedUsage(request);
@@ -231,78 +223,49 @@ function useDetailSections(request: RequestLog) {
     {
       key: "fresh",
       label: t("usage.freshInput"),
-      value: !freshKnown
-        ? "未提供"
-        : isCacheInclusive
-          ? `${fmtInt(freshInput, locale)} (${t("usage.rawInputLabel")}: ${fmtInt(request.inputTokens, locale)})`
-          : fmtInt(freshInput, locale),
+      value: isCacheInclusive
+        ? `${fmtInt(freshInput, locale)} (${t("usage.rawInputLabel")}: ${fmtInt(request.inputTokens, locale)})`
+        : fmtInt(freshInput, locale),
     },
     {
       key: "output",
       label: t("usage.outputTokens"),
-      value: tokensKnown ? fmtInt(request.outputTokens, locale) : "未提供",
+      value: fmtInt(request.outputTokens, locale),
     },
     {
       key: "read",
       label: t("usage.cacheReadTokens"),
-      value:
-        qoder && request.qoderUsage?.cache_read_input_tokens == null
-          ? "未提供"
-          : fmtInt(request.cacheReadTokens, locale),
+      value: fmtInt(request.cacheReadTokens, locale),
     },
     {
       key: "write",
       label: t("usage.pricing.cacheWrite"),
-      value:
-        qoder && request.qoderUsage?.cache_creation_input_tokens == null
-          ? "未提供"
-          : fmtInt(request.cacheCreationTokens, locale),
+      value: fmtInt(request.cacheCreationTokens, locale),
     },
   ];
 
-  const cost: DetailRow[] = qoder
-    ? [
-        {
-          key: "credits",
-          label: "Qoder Credits",
-          value:
-            request.qoderUsage?.credits == null
-              ? "未提供（不代表免费）"
-              : String(request.qoderUsage.credits),
-        },
-        {
-          key: "billable",
-          label: "官方计费标记",
-          value:
-            request.qoderUsage?.billable == null
-              ? "未提供"
-              : request.qoderUsage.billable
-                ? "计费"
-                : "不计费",
-        },
-      ]
-    : [
-        {
-          key: "input",
-          label: t("usage.freshInput"),
-          value: usd(request.inputCostUsd),
-        },
-        {
-          key: "output",
-          label: t("usage.outputTokens"),
-          value: usd(request.outputCostUsd),
-        },
-        {
-          key: "read",
-          label: t("usage.cacheReadTokens"),
-          value: usd(request.cacheReadCostUsd),
-        },
-        {
-          key: "write",
-          label: t("usage.pricing.cacheWrite"),
-          value: usd(request.cacheCreationCostUsd),
-        },
-      ];
+  const cost: DetailRow[] = [
+    {
+      key: "input",
+      label: t("usage.freshInput"),
+      value: usd(request.inputCostUsd),
+    },
+    {
+      key: "output",
+      label: t("usage.outputTokens"),
+      value: usd(request.outputCostUsd),
+    },
+    {
+      key: "read",
+      label: t("usage.cacheReadTokens"),
+      value: usd(request.cacheReadCostUsd),
+    },
+    {
+      key: "write",
+      label: t("usage.pricing.cacheWrite"),
+      value: usd(request.cacheCreationCostUsd),
+    },
+  ];
   if (tiers.longContext) {
     cost.push({
       key: "longContext",
@@ -329,18 +292,17 @@ function useDetailSections(request: RequestLog) {
       value: `×${tiers.fast ? providerRate : request.costMultiplier}`,
     });
   }
-  if (!qoder)
-    cost.push({
-      key: "total",
-      label:
-        multiplier != null && multiplier !== 1
-          ? `${t("usage.detail.total")} (${t("usage.withMultiplier")})`
-          : t("usage.detail.total"),
-      value: unpriced ? t("usage.unpriced") : usd(request.totalCostUsd),
-      strong: !unpriced,
-      muted: unpriced,
-      title: unpriced ? undefined : moneyTitle(request.totalCostUsd, 6),
-    });
+  cost.push({
+    key: "total",
+    label:
+      multiplier != null && multiplier !== 1
+        ? `${t("usage.detail.total")} (${t("usage.withMultiplier")})`
+        : t("usage.detail.total"),
+    value: unpriced ? t("usage.unpriced") : usd(request.totalCostUsd),
+    strong: !unpriced,
+    muted: unpriced,
+    title: unpriced ? undefined : moneyTitle(request.totalCostUsd, 6),
+  });
 
   let performance: DetailRow[];
   if (!isProxy) {

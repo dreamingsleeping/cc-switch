@@ -25,7 +25,6 @@ interface ApiKeySectionProps {
   partnerPromotionKey?: string;
   /** 输入框下方的说明；有推广语时让位给推广语 */
   hint?: ReactNode;
-  labelAction?: ReactNode;
 }
 
 export function ApiKeySection({
@@ -41,7 +40,6 @@ export function ApiKeySection({
   required = false,
   partnerPromotionKey,
   hint,
-  labelAction,
   error,
 }: ApiKeySectionProps) {
   const { t } = useTranslation();
@@ -99,7 +97,7 @@ export function ApiKeySection({
           >
             {t("providerForm.getApiKey", { defaultValue: "获取 API Key" })} ↗
           </a>
-        ) : labelAction
+        ) : null
       }
       hint={promotion || hint || undefined}
       error={error}

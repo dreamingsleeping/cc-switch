@@ -79,12 +79,6 @@ export const AUTH_SECTION_META: readonly AuthSectionMeta[] = [
     iconName: "qoder",
     apps: ["qoder"],
   },
-  {
-    target: "codebuddy_sdk",
-    name: "WorkBuddy / CodeBuddy SDK",
-    iconName: "codebuddy",
-    apps: ["codex"],
-  },
 ];
 
 const KNOWN_AUTH_TARGETS = new Set<string>(

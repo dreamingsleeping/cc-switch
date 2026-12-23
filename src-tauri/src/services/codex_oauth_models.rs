@@ -83,8 +83,6 @@ fn parse_models(value: Value) -> Vec<FetchedModel> {
 fn push_model_entry(models: &mut Vec<FetchedModel>, entry: &Value, fallback_id: Option<&str>) {
     if let Some(id) = entry.as_str().map(str::trim).filter(|id| !id.is_empty()) {
         models.push(FetchedModel {
-            qoder_catalog_metadata: None,
-            display_name: None,
             id: id.to_string(),
             owned_by: Some("Codex".to_string()),
         });
@@ -94,8 +92,6 @@ fn push_model_entry(models: &mut Vec<FetchedModel>, entry: &Value, fallback_id: 
     let Some(obj) = entry.as_object() else {
         if let Some(id) = fallback_id.map(str::trim).filter(|id| !id.is_empty()) {
             models.push(FetchedModel {
-                qoder_catalog_metadata: None,
-                display_name: None,
                 id: id.to_string(),
                 owned_by: Some("Codex".to_string()),
             });
@@ -119,7 +115,7 @@ fn push_model_entry(models: &mut Vec<FetchedModel>, entry: &Value, fallback_id: 
     )
     .or_else(|| Some("Codex".to_string()));
 
-    models.push(FetchedModel { id, qoder_catalog_metadata: None, display_name: None, owned_by });
+    models.push(FetchedModel { id, owned_by });
 }
 
 fn string_field(obj: &serde_json::Map<String, Value>, keys: &[&str]) -> Option<String> {

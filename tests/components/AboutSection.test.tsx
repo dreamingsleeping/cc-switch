@@ -127,13 +127,4 @@ describe("AboutSection update button", () => {
     );
     expect(update.checkUpdate).toHaveBeenCalledTimes(1);
   });
-
-  it("opens the special edition release notes for the offered update", async () => {
-    update.updateInfo = {currentVersion: "4.0.69", availableVersion: "4.0.70"};
-    await renderAbout();
-    await userEvent.click(screen.getByRole("button", {name: "settings.releaseNotes"}));
-    expect(api.openExternal).toHaveBeenCalledWith(
-      "https://github.com/dreamingsleeping/cc-switch/releases/tag/runqu-v4.0.70",
-    );
-  });
 });

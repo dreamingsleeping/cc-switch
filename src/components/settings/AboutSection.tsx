@@ -131,17 +131,21 @@ export function AboutSection({
   const handleOpenReleaseNotes = useCallback(async () => {
     try {
       const targetVersion = updateInfo?.availableVersion ?? version ?? "";
-      const displayVersion = targetVersion.replace(/^(?:runqu-)?v/, "");
+      const displayVersion = targetVersion.startsWith("v")
+        ? targetVersion
+        : targetVersion
+          ? `v${targetVersion}`
+          : "";
 
       if (!displayVersion) {
         await settingsApi.openExternal(
-          "https://github.com/dreamingsleeping/cc-switch/releases",
+          "https://github.com/farion1231/cc-switch/releases",
         );
         return;
       }
 
       await settingsApi.openExternal(
-        `https://github.com/dreamingsleeping/cc-switch/releases/tag/runqu-v${displayVersion}`,
+        `https://github.com/farion1231/cc-switch/releases/tag/${displayVersion}`,
       );
     } catch (error) {
       console.error("[AboutSection] Failed to open release notes", error);
@@ -150,7 +154,7 @@ export function AboutSection({
   }, [t, updateInfo?.availableVersion, version]);
 
   const handleOpenGithub = useCallback(() => {
-    void settingsApi.openExternal("https://github.com/dreamingsleeping/cc-switch");
+    void settingsApi.openExternal("https://github.com/farion1231/cc-switch");
   }, []);
 
   const handleDismissStarPrompt = useCallback(() => {

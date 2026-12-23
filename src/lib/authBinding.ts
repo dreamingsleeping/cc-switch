@@ -28,7 +28,6 @@ const APP_ID_BY_AUTH_TARGET: Record<AuthCenterTarget, AppId> = {
   kimi_oauth: "kimi",
   dsh_account: "dsh",
   qoder_oauth: "qoder",
-  codebuddy_sdk: "codex",
 };
 
 export function appIdForAuthTarget(target: AuthCenterTarget): AppId {

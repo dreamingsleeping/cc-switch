@@ -1,16 +1,6 @@
 // 使用统计相关类型定义
 
 export interface RequestLog {
-  qoderUsage?: {
-    source: "qoder_sdk";
-    token_status: "PRESENT" | "MISSING" | "ZERO_UNVERIFIED";
-    credits?: number | null;
-    billable?: boolean | null;
-    input_tokens?: number | null;
-    output_tokens?: number | null;
-    cache_read_input_tokens?: number | null;
-    cache_creation_input_tokens?: number | null;
-  } | null;
   requestId: string;
   providerId: string;
   providerName?: string;

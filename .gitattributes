@@ -36,7 +36,3 @@
 *.ttf binary
 *.exe binary
 *.dll binary
-
-# 签名清单按原字节验签，不随 Git checkout 转换行尾。
-tests/fixtures/sdk-runtime-latest.json -text whitespace=cr-at-eol
-tests/fixtures/sdk-runtime-latest.json.sig -text

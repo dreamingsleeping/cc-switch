@@ -1,13 +1,13 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "CC Switch",
-  "version": "4.0.81",
+  "version": "4.0.61",
   "identifier": "com.ccswitch.desktop",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:3000",
     "beforeDevCommand": "pnpm run dev:renderer",
-    "beforeBuildCommand": "node node_modules/vite/bin/vite.js build"
+    "beforeBuildCommand": "pnpm run build:renderer"
   },
   "app": {
     "macOSPrivateApi": true,
@@ -45,12 +45,6 @@
     "category": "DeveloperTool",
     "shortDescription": "All-in-One Assistant for Claude Code, Codex, Gemini CLI & more AI coding tools",
     "longDescription": "CC Switch is an All-in-One Assistant for Claude Code, Codex, Gemini CLI & more AI coding tools.",
-    "resources": {
-      "../LICENSE": "LICENSE",
-      "../LICENSE-MITNC-1.0": "LICENSE-MITNC-1.0",
-      "../LICENSING.md": "LICENSING.md",
-      "distribution-licenses/": "licenses/"
-    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -60,10 +54,7 @@
     ],
     "windows": {
       "wix": {
-        "template": "wix/per-user-main.wxs",
-        "fragmentPaths": ["wix/qoder-sidecar.generated.wxs", "wix/distribution-licenses.generated.wxs"],
-        "componentRefs": ["QoderSidecarArchive"],
-        "componentGroupRefs": ["DistributionLicenses"]
+        "template": "wix/per-user-main.wxs"
       }
     },
     "macOS": {
@@ -77,9 +68,10 @@
       }
     },
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDVDRDE0MDU5OERERDM5MkEKUldRcU9kMk5XVURSWExRNDIvTFlJS0dESlBqMjRTQmhRYlducXBZYlNpNHNQNTdZR2VLendvdTAK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEM4MDI4QzlBNTczOTI4RTMKUldUaktEbFhtb3dDeUM5US9kT0FmdGR5Ti9vQzcwa2dTMlpibDVDUmQ2M0VGTzVOWnd0SGpFVlEK",
       "endpoints": [
-        "https://github.com/dreamingsleeping/cc-switch/releases/latest/download/latest.json"
+        "https://dl.ccswitch.io/latest.json",
+        "https://github.com/farion1231/cc-switch/releases/latest/download/latest.json"
       ]
     }
   }

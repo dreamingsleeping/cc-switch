@@ -152,12 +152,8 @@ function SidebarTopBar({
             draggable={false}
             className="pointer-events-none h-5 w-5 shrink-0"
           />
-          <span
-            className="pointer-events-none me-auto flex min-w-0 flex-col leading-tight text-strong font-semibold text-fg-1"
-            title="CC Switch (润趣特别版)"
-          >
-            <span>CC Switch</span>
-            <span className="text-[11px] font-normal text-fg-2">(润趣特别版)</span>
+          <span className="pointer-events-none me-auto min-w-0 truncate text-strong font-semibold text-fg-1">
+            CC Switch
           </span>
           {toggleButton}
         </div>
@@ -201,12 +197,8 @@ function SidebarTopBar({
             draggable={false}
             className="h-[22px] w-[22px] shrink-0"
           />
-          <span
-            className="flex min-w-0 flex-col leading-tight text-strong font-semibold text-fg-1"
-            title="CC Switch (润趣特别版)"
-          >
-            <span>CC Switch</span>
-            <span className="text-[11px] font-normal text-fg-2">(润趣特别版)</span>
+          <span className="truncate text-strong font-semibold text-fg-1">
+            CC Switch
           </span>
         </span>
       )}

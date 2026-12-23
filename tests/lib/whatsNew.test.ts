@@ -81,12 +81,6 @@ describe("seen version", () => {
 });
 
 describe("language and links", () => {
-  it("opens custom release notes in the fork while retaining historical upstream links", () => {
-    expect(changelogUrl("zh", "4.0.70")).toBe(
-      "https://github.com/dreamingsleeping/cc-switch/releases/tag/runqu-v4.0.70",
-    );
-    expect(changelogUrl("en", "4.0.59")).toBe("https://ccswitch.io/en/changelog/4.0.59");
-  });
   it("falls back to English for unknown languages", () => {
     expect(resolveWhatsNewLanguage("zh-TW")).toBe("zh-TW");
     expect(resolveWhatsNewLanguage("ja")).toBe("ja");

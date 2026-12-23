@@ -364,7 +364,6 @@ pub struct PaginatedLogs {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RequestLogDetail {
-    pub qoder_usage: Option<crate::proxy::usage::qoder::QoderUsage>,
     pub request_id: String,
     pub provider_id: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -406,16 +405,16 @@ pub struct RequestLogDetail {
     pub pricing_model: Option<String>,
 }
 
-/// 把 30 列的查询结果映射为 `RequestLogDetail`。
+/// 把 29 列的查询结果映射为 `RequestLogDetail`。
 ///
-/// 调用方的 SELECT **必须**按以下顺序返回 30 列：
+/// 调用方的 SELECT **必须**按以下顺序返回 29 列：
 /// `request_id, provider_id, provider_name, app_type, model, request_model,
 ///  cost_multiplier, input_tokens, output_tokens, cache_read_tokens,
 ///  cache_creation_tokens, input_cost_usd, output_cost_usd, cache_read_cost_usd,
 ///  cache_creation_cost_usd, total_cost_usd, is_streaming, latency_ms,
 ///  first_token_ms, duration_ms, status_code, error_message, created_at,
 ///  data_source, pricing_model, input_token_semantics, fresh_input_sql(..),
-///  reasoning_effort, pricing_tier, qoder_usage`
+///  reasoning_effort, pricing_tier`
 ///
 /// 不需要 provider_name 时（如 backfill）SELECT `NULL AS provider_name` 占位即可。
 fn row_to_request_log_detail(row: &rusqlite::Row<'_>) -> rusqlite::Result<RequestLogDetail> {
@@ -451,9 +450,6 @@ fn row_to_request_log_detail(row: &rusqlite::Row<'_>) -> rusqlite::Result<Reques
         fresh_input_tokens: row.get::<_, i64>(26)? as u32,
         reasoning_effort: row.get(27)?,
         pricing_tier: row.get(28)?,
-        qoder_usage: row
-            .get::<_, Option<String>>(29)?
-            .and_then(|text| serde_json::from_str(&text).ok()),
     }))
 }
 
@@ -465,7 +461,7 @@ fn backfill_columns(fresh_input: &str) -> String {
          input_cost_usd, output_cost_usd, cache_read_cost_usd, cache_creation_cost_usd,
          total_cost_usd, is_streaming, latency_ms, first_token_ms, duration_ms, status_code,
          error_message, created_at, data_source, pricing_model, input_token_semantics,
-         {fresh_input} AS fresh_input_tokens, reasoning_effort, pricing_tier, qoder_usage"
+         {fresh_input} AS fresh_input_tokens, reasoning_effort, pricing_tier"
     )
 }
 
@@ -508,6 +504,7 @@ fn provider_name_coalesce(log_alias: &str, provider_alias: &str) -> String {
          WHEN '_qoder_session' THEN 'Qoder CLI (Session)' \
          WHEN '_qoder_cn_session' THEN 'Qoder CLI CN (Session)' \
          WHEN '_mcode_session' THEN 'MiniMax Code (Session)' \
+         WHEN '_mcode_advisor' THEN 'MiniMax Code (Advisor)' \
          WHEN '_pi_session' THEN 'Pi (Session)' \
          WHEN '_zcode_session' THEN 'ZCode (Session)' \
          WHEN '_omp_session' THEN 'Oh My Pi (Session)' \
@@ -2321,7 +2318,7 @@ impl Database {
                     l.is_streaming, l.latency_ms, l.first_token_ms, l.duration_ms,
                     l.status_code, l.error_message, l.created_at, l.data_source, l.pricing_model,
                     l.input_token_semantics, {logs_fresh_input} AS fresh_input_tokens,
-                    l.reasoning_effort, l.pricing_tier, l.qoder_usage
+                    l.reasoning_effort, l.pricing_tier
              FROM proxy_request_logs l
              LEFT JOIN providers p ON l.provider_id = p.id AND l.app_type = p.app_type
              {where_clause}
@@ -2367,7 +2364,7 @@ impl Database {
                     l.is_streaming, l.latency_ms, l.first_token_ms, l.duration_ms,
                     l.status_code, l.error_message, l.created_at, l.data_source, l.pricing_model,
                     l.input_token_semantics, {detail_fresh_input} AS fresh_input_tokens,
-                    l.reasoning_effort, l.pricing_tier, l.qoder_usage
+                    l.reasoning_effort, l.pricing_tier
              FROM proxy_request_logs l
              LEFT JOIN providers p ON l.provider_id = p.id AND l.app_type = p.app_type
              WHERE l.request_id = ?"
