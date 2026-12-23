@@ -84,3 +84,11 @@ it('国际授权网址可见，自动打开失败仍保留官方地址和复制�
  expect(await screen.findByText(/浏览器未能自动打开/)).toBeInTheDocument();
  expect(screen.getByRole('button',{name:'复制登录链接'})).toBeEnabled();
 });
+
+it('用户选择已授权国际账号时自动加载一次，刷新列表不重复重启',async()=>{
+ const select=mount(vi.fn(),'global');
+ await screen.findByRole('option',{name:/国际.*国际账号/});
+ fireEvent.change(screen.getByLabelText('选择 SDK 账号'),{target:{value:global.id}});
+ await waitFor(()=>expect(api.restartGateway).toHaveBeenCalledTimes(1));
+ expect(select).toHaveBeenCalledWith(global.id);
+});

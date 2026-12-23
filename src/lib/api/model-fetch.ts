@@ -217,5 +217,9 @@ export function showFetchModelsError(
   }
 
   // 通用兜底
-  toast.error(t("providerForm.fetchModelsFailed"));
+  const safeDetail = msg
+    .replace(/Bearer\s+\S+/gi, "Bearer [redacted]")
+    .replace(/\b[a-f0-9]{64}\b/gi, "[redacted]")
+    .slice(0, 240);
+  toast.error(`${t("providerForm.fetchModelsFailed")}${safeDetail && safeDetail !== "null" && safeDetail !== "undefined" ? `：${safeDetail}` : ""}`);
 }

@@ -248,6 +248,7 @@ export const CodeBuddySdkAuthSection: React.FC<
             const account = accounts.find((item) => item.id === event.target.value);
             setPendingAccountId(account && !account.sdkReady ? account.id : null);
             onAccountSelect?.(account?.sdkReady ? account.id : null);
+            if (account?.sdkReady && account.id !== selectedAccountId) void reloadGateway();
           }}
           className="h-9 w-full rounded border border-border bg-surface px-2 text-sm text-fg-1"
         >

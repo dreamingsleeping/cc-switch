@@ -1,0 +1,12 @@
+{
+  "version": "4.0.78",
+  "items": [
+    {
+      "type": "fix",
+      "zh": "WorkBuddy登录和授权中心直接切换国内与国际；SDK选择账号后加载，模型获取固定绑定账号和当前本机密钥",
+      "en": "Expose regional WorkBuddy sign-in and load selected SDK account with its current local catalog connection",
+      "zh-TW": "WorkBuddy登录和授权中心直接切换国内与国际；SDK选择账号后加载，模型获取固定绑定账号和当前本机密钥",
+      "ja": "Expose regional WorkBuddy sign-in and load selected SDK account with its current local catalog connection"
+    }
+  ]
+}

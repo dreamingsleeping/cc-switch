@@ -49,7 +49,7 @@ def stage(source):
     source = Path(source)
     pin = json.loads((source / ".gitlab/nas-windows/sidecar-input.json").read_text(encoding="utf-8"))
     version, checksum = pin["version"], pin["sha256"]
-    if not isinstance(version, str) or not re.fullmatch(re.escape(VERSION) + r"-r[0-9]+", version) or not isinstance(checksum, str) or not re.fullmatch(r"[a-f0-9]{64}", checksum):
+    if pin.get("application_version", VERSION) != VERSION or not isinstance(version, str) or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+-r[0-9]+", version) or not isinstance(checksum, str) or not re.fullmatch(r"[a-f0-9]{64}", checksum):
         raise RuntimeError("Reviewed NAS sidecar version/hash missing")
     archive = source / "src-tauri/qoder-sidecar.zip"
     cache = Path("/work/cache/sidecars")

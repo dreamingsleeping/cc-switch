@@ -761,6 +761,20 @@ export function CodexFormFields({
   );
 
   const handleFetchModels = useCallback(() => {
+    if (isCodeBuddySdkPreset) {
+      const account = selectedCodeBuddySdkAccountId;
+      if (!account || !/^cb-(cn|global)-[a-f0-9]{32}$/.test(account)) {
+        toast.error("请先选择已完成 SDK 网页授权的账号");
+        return;
+      }
+      runModelFetch(async () => {
+        const key = await invoke<string>("get_qoder_gateway_local_key");
+        const base = `http://127.0.0.1:8090/accounts/${account}/v1`;
+        const models = await fetchModelsForConfig(base, key, false, `${base}/models`);
+        return models;
+      }, receiveFetchedModels, "[CodeBuddy SDK] Model catalog request failed");
+      return;
+    }
     if (isCopilotPreset) {
       if (!isCopilotAuthenticated) {
         toast.error(
@@ -927,6 +941,9 @@ export function CodexFormFields({
     isFullUrl,
     isGeminiNativeFormat,
     customUserAgent,
+    isCodeBuddySdkPreset,
+    selectedCodeBuddySdkAccountId,
+    onApiKeyChange,
     isCopilotPreset,
     copilotApiFormat,
     isCopilotAuthenticated,
