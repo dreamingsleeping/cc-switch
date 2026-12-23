@@ -22,6 +22,8 @@ python3 .gitlab/nas-windows/package_io.py stage /work/source
 cd /work/source
 rustc +1.95 --version
 cargo +1.95 xwin --version
+phase compile.ci_unit_tests
+python3 -m unittest discover -s "$CI_PROJECT_DIR/.gitlab/nas-windows" -p 'test_*.py'
 phase compile.cache_lookup
 BUILD_DIR="$CI_PROJECT_DIR/nas-build"
 mkdir -p "$BUILD_DIR"

@@ -39,7 +39,7 @@ class BuildCacheTests(unittest.TestCase):
             root = Path(directory)
             for name in ['src/main.rs', 'dist/index.js', *['.gitlab/nas-windows/' + name for name in ['compile.sh','build_cache.py','phases.sh','collect_licenses.py','package_io.py','sidecar-input.json']]]:
                 file = root / name; file.parent.mkdir(parents=True, exist_ok=True); file.write_text(name)
-            subprocess.run(['git','init','--quiet'],cwd=root,check=True)
+            subprocess.run(['git','init','--initial-branch=main','--quiet'],cwd=root,check=True)
             subprocess.run(['git','add','.'],cwd=root,check=True)
             original = cache.input_key(root, root, 'compiler-1')
             self.assertNotEqual(original, cache.input_key(root, root, 'compiler-2'))
