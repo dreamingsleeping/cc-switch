@@ -154,6 +154,7 @@ impl QoderGateway {
             exit
         };
         if let Some(exit) = exit {
+            log::warn!("[QoderGateway] 子进程已退出: {exit}");
             if let Ok(mut status) = self.status.lock() {
                 status.pid = None;
                 if exit.success() {
@@ -276,6 +277,23 @@ impl QoderGateway {
                 spawn_reader(stderr, false, self.status.clone());
             }
             Ok(self.snapshot())
+        }
+    }
+
+    pub async fn ensure_ready(&self) -> Result<QoderGatewayStatus, String> {
+        self.start().await?;
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(190);
+        loop {
+            let status = self.status().await;
+            match status.phase.as_str() {
+                "running" => return Ok(status),
+                "starting" if tokio::time::Instant::now() < deadline => {
+                    tokio::time::sleep(Duration::from_millis(200)).await;
+                }
+                "starting" => return Err("网关初始化尚未完成，请稍后重试（QODER_SDK_GATEWAY_READY_TIMEOUT）".into()),
+                _ => return Err(format!("{}{}", status.message,
+                    status.last_error.map(|code| format!(" ({code})")).unwrap_or_default())),
+            }
         }
     }
 
@@ -406,6 +424,7 @@ where
                     }
                 }
             } else if let Some(code) = safe_error_code(&line) {
+                log::warn!("[QoderGateway] {code}");
                 if let Ok(mut current) = status.lock() {
                     current.last_error = Some(code.to_string());
                 }
@@ -682,7 +701,8 @@ pub async fn stop_qoder_gateway(state: State<'_, QoderGateway>) -> Result<QoderG
 
 #[tauri::command]
 pub async fn restart_qoder_gateway(state: State<'_, QoderGateway>) -> Result<QoderGatewayStatus, String> {
-    state.restart().await
+    state.restart().await?;
+    state.ensure_ready().await
 }
 
 #[tauri::command]

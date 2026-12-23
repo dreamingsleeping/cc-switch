@@ -74,9 +74,9 @@ export function useCodeBuddySdkAuth() {
     setReloadingGateway(true);
     try {
       await codeBuddySdkApi.restartGateway();
-      toast.success("网关已重启，请等待就绪后获取模型目录。");
-    } catch {
-      toast.error("账号已保存，但网关重启失败。请在通用设置检查网关状态。");
+      toast.success("网关已就绪，可以获取模型目录。");
+    } catch (error) {
+      toast.error(`账号已保存，但网关加载失败：${error instanceof Error ? error.message : String(error)}`);
     } finally {
       setReloadingGateway(false);
     }
