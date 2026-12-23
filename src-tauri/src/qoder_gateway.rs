@@ -108,8 +108,7 @@ impl QoderGateway {
             .map(|dir| dir.join("qoder-gateway"))
             .unwrap_or_else(|_| std::env::temp_dir().join("cc-switch-qoder-gateway"));
         tokio::task::spawn_blocking(move || {
-            let root = state_root.join("sidecar");
-            extract_sidecar_if_needed(&archive, &root)?;
+            let root = prepare_bundled_runtime(&archive, &state_root)?;
             let launcher = launcher_in_root(&root);
             launcher
                 .is_file()
@@ -367,6 +366,29 @@ fn launcher_in_root(root: &Path) -> PathBuf {
     root.join("scripts/start_qoder_sdk_gateway.ps1")
 }
 
+// 启动、SDK 状态读取及网页登录会同时准备组件，共用串行门与版本目录。
+static SIDECAR_PREPARATION: Mutex<()> = Mutex::new(());
+const SIDECAR_REQUIRED_FILES: [&str; 6] = [
+    "scripts/start_qoder_sdk_gateway.ps1",
+    "scripts/codebuddy_sdk_login.mjs",
+    "runtime/node-tools/node_modules/node/bin/node.exe",
+    "runtime/audit-tools/node_modules/bun/bin/bun.exe",
+    "config/model-integration-codebuddy-sdk.json",
+    "config/sdk-runtime.json",
+];
+
+fn sidecar_complete(root: &Path) -> bool {
+    SIDECAR_REQUIRED_FILES.iter().all(|file| root.join(file).is_file())
+}
+
+fn prepare_bundled_runtime(archive: &Path, state_root: &Path) -> Result<PathBuf, String> {
+    let _guard = SIDECAR_PREPARATION.lock().map_err(|_| "QODER_SDK_GATEWAY_PREPARATION_LOCK_FAILED")?;
+    let digest = sha256_file(archive)?;
+    let root = state_root.join("bundled-runtimes").join(&digest);
+    extract_sidecar_with_digest(archive, &root, &digest)?;
+    Ok(root)
+}
+
 pub(crate) fn sha256_file(path: &Path) -> Result<String, String> {
     let mut file = File::open(path).map_err(|error| format!("QODER_SDK_GATEWAY_ARCHIVE_OPEN_FAILED: {error}"))?;
     let mut hasher = Sha256::new();
@@ -380,19 +402,23 @@ pub(crate) fn sha256_file(path: &Path) -> Result<String, String> {
 }
 
 pub(crate) fn extract_sidecar_if_needed(archive: &Path, root: &Path) -> Result<(), String> {
+    let _guard = SIDECAR_PREPARATION.lock().map_err(|_| "QODER_SDK_GATEWAY_PREPARATION_LOCK_FAILED")?;
     let digest = sha256_file(archive)?;
+    extract_sidecar_with_digest(archive, root, &digest)
+}
+
+fn extract_sidecar_with_digest(archive: &Path, root: &Path, digest: &str) -> Result<(), String> {
     let marker = root.join(".archive.sha256");
-    if launcher_in_root(root).is_file()
+    if sidecar_complete(root)
         && std::fs::read_to_string(&marker).ok().is_some_and(|saved| saved.trim() == digest)
     {
         return Ok(());
     }
-    if root.exists() {
-        std::fs::remove_dir_all(root)
-            .map_err(|error| format!("QODER_SDK_GATEWAY_EXTRACT_RESET_FAILED: {error}"))?;
-    }
-    std::fs::create_dir_all(root)
+    let parent = root.parent().ok_or("QODER_SDK_GATEWAY_EXTRACT_PARENT_INVALID")?;
+    std::fs::create_dir_all(parent)
         .map_err(|error| format!("QODER_SDK_GATEWAY_EXTRACT_DIR_FAILED: {error}"))?;
+    let staging = tempfile::Builder::new().prefix(".sdk-prepare-").tempdir_in(parent)
+        .map_err(|error| format!("QODER_SDK_GATEWAY_EXTRACT_STAGE_FAILED: {error}"))?;
     let file = File::open(archive).map_err(|error| format!("QODER_SDK_GATEWAY_ARCHIVE_OPEN_FAILED: {error}"))?;
     let mut zip = zip::ZipArchive::new(file)
         .map_err(|error| format!("QODER_SDK_GATEWAY_ARCHIVE_INVALID: {error}"))?;
@@ -402,7 +428,7 @@ pub(crate) fn extract_sidecar_if_needed(archive: &Path, root: &Path) -> Result<(
         let relative = entry.enclosed_name()
             .ok_or_else(|| "QODER_SDK_GATEWAY_ARCHIVE_PATH_INVALID".to_string())?
             .to_path_buf();
-        let output = root.join(relative);
+        let output = staging.path().join(relative);
         if entry.is_dir() {
             std::fs::create_dir_all(&output)
                 .map_err(|error| format!("QODER_SDK_GATEWAY_EXTRACT_DIR_FAILED: {error}"))?;
@@ -417,8 +443,16 @@ pub(crate) fn extract_sidecar_if_needed(archive: &Path, root: &Path) -> Result<(
         io::copy(&mut entry, &mut destination)
             .map_err(|error| format!("QODER_SDK_GATEWAY_EXTRACT_FILE_FAILED: {error}"))?;
     }
-    std::fs::write(marker, digest)
+    if !sidecar_complete(staging.path()) {
+        return Err("QODER_SDK_GATEWAY_ARCHIVE_COMPONENTS_MISSING".into());
+    }
+    std::fs::write(staging.path().join(".archive.sha256"), digest)
         .map_err(|error| format!("QODER_SDK_GATEWAY_EXTRACT_MARKER_FAILED: {error}"))?;
+    if root.exists() {
+        return Err("QODER_SDK_GATEWAY_CACHE_INCOMPLETE: 已有组件目录不完整，原目录已保留，未覆盖在用文件".into());
+    }
+    std::fs::rename(staging.path(), root)
+        .map_err(|error| format!("QODER_SDK_GATEWAY_EXTRACT_PUBLISH_FAILED: {error}"))?;
     Ok(())
 }
 
@@ -740,6 +774,10 @@ pub async fn copy_qoder_gateway_key_to_clipboard() -> Result<bool, String> {
 }
 
 #[cfg(test)]
+#[path = "qoder_gateway_cache_tests.rs"]
+mod cache_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use std::io::{Cursor, Write};
@@ -789,6 +827,11 @@ mod tests {
             &archive_path,
             archive(&[
                 ("scripts/start_qoder_sdk_gateway.ps1", b"# test"),
+                ("scripts/codebuddy_sdk_login.mjs", b"fixture"),
+                ("runtime/node-tools/node_modules/node/bin/node.exe", b"fixture"),
+                ("runtime/audit-tools/node_modules/bun/bin/bun.exe", b"fixture"),
+                ("config/model-integration-codebuddy-sdk.json", b"{}"),
+                ("config/sdk-runtime.json", b"{}"),
                 ("runtime/probe.txt", b"ok"),
             ]),
         )
