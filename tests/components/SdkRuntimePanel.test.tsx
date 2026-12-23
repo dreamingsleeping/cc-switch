@@ -31,7 +31,7 @@ const initial = {
   pendingLoad: false,
 };
 
-it("四项SDK独立于CLI显示，手动检查后安装签名兼容包，待加载不冒称运行版本已切换", async () => {
+it("官方SDK新版即可更新，不要求兼容包代次，只更新所选地区并保留在用版本", async () => {
   const install = vi.fn();
   const latest = components.map((item) => ({
     ...item,
@@ -45,8 +45,8 @@ it("四项SDK独立于CLI显示，手动检查后安装签名兼容包，待加�
       HttpResponse.json({
         ...initial,
         latestComponents: latest,
-        availableVersion: "new",
-        updateAvailable: true,
+        availableVersion: null,
+        updateAvailable: false,
       }),
     ),
     http.post(
@@ -55,10 +55,10 @@ it("四项SDK独立于CLI显示，手动检查后安装签名兼容包，待加�
         install(await request.json());
         return HttpResponse.json({
           ...initial,
-          components: latest,
+          components: components.map((item) => item.id === "codebuddy-global" ? {...item, version: "0.3.318"} : item),
           latestComponents: latest,
           installedVersion: "new",
-          availableVersion: "new",
+          availableVersion: null,
           pendingLoad: true,
         });
       },
@@ -79,19 +79,19 @@ it("四项SDK独立于CLI显示，手动检查后安装签名兼容包，待加�
   );
   expect(
     screen
-      .getAllByRole("button", { name: "更新组件包" })
+      .getAllByRole("button", { name: "更新 SDK" })
       .every((b) => b.hasAttribute("disabled")),
   ).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "检查 SDK 更新" }));
   await screen.findAllByText("可更新至 0.3.318");
   const row = container.querySelector('[data-sdk-row="codebuddy-global"]')!;
   fireEvent.click(
-    within(row as HTMLElement).getByRole("button", { name: "更新组件包" }),
+    within(row as HTMLElement).getByRole("button", { name: "更新 SDK" }),
   );
   await waitFor(() =>
     expect(install).toHaveBeenCalledWith({
       componentId: "codebuddy-global",
-      expectedVersion: "new",
+      expectedVersion: "0.3.318",
     }),
   );
   await waitFor(() =>
@@ -103,4 +103,7 @@ it("四项SDK独立于CLI显示，手动检查后安装签名兼容包，待加�
   expect(
     within(row as HTMLElement).getByText("已更新，待加载"),
   ).toBeInTheDocument();
+  const domestic = container.querySelector('[data-sdk-row="codebuddy-cn"]')!;
+  expect(within(domestic as HTMLElement).getByText("0.3.310")).toBeInTheDocument();
+  expect(within(container.querySelector('[data-sdk-row="qoder-cn"]') as HTMLElement).getByRole("button", {name:"更新 SDK"})).toBeDisabled();
 });

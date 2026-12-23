@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { AppGlyph } from "@/components/shell/AppGlyph";
 import { toast } from "@/lib/toast";
 import { extractErrorMessage } from "@/utils/errorUtils";
+import { isUpdateAvailable } from "@/lib/version";
 
 const key = ["sdk-runtime-status"] as const;
 const entries = [
@@ -29,11 +30,11 @@ export function SdkRuntimePanel() {
   });
   const install = useMutation({
     mutationFn: (id: string) =>
-      sdkRuntimeApi.install(id, status.data!.availableVersion!),
+      sdkRuntimeApi.install(id, status.data!.latestComponents!.find((item) => item.id === id)!.version),
     onSuccess: (value) => {
       client.setQueryData(key, value);
       toast.success(
-        "SDK 组件包已更新，下次网关正常启动时加载。当前请求继续使用原版本。",
+        "官方 SDK 已更新，下次网关正常启动时加载。当前请求继续使用原版本。",
       );
     },
     onError: (error) => toast.error(extractErrorMessage(error)),
@@ -59,7 +60,7 @@ export function SdkRuntimePanel() {
       </div>
       <p className="mb-3 text-caption text-fg-2">
         供模型网关使用，与上面的独立 CLI 分开管理。SDK
-        和配套接线一起更新，无需重新安装 CC Switch。
+        有官方 SDK 新版本即可更新，无需等待兼容组件包或重新安装 CC Switch。
       </p>
       {status.isError && (
         <p role="alert" className="mb-2 text-caption text-red-500">
@@ -77,6 +78,8 @@ export function SdkRuntimePanel() {
           const latest = status.data?.latestComponents?.find(
             (item) => item.id === id,
           );
+          const canUpdate = Boolean(current && latest && isUpdateAvailable(current.version, latest.version));
+          const pending = Boolean(status.data?.pendingLoad && loaded && current && loaded.version !== current.version);
           return (
             <div
               key={id}
@@ -89,7 +92,7 @@ export function SdkRuntimePanel() {
                 {current && (
                   <div className="mt-0.5 text-caption text-fg-2">
                     配套 CLI {current.cliVersion}
-                    {status.data?.pendingLoad && loaded
+                    {pending && loaded
                       ? ` · 当前运行 SDK ${loaded.version}`
                       : ""}
                   </div>
@@ -105,21 +108,19 @@ export function SdkRuntimePanel() {
                   {current?.version ??
                     (status.isPending ? "读取中…" : "未就绪")}
                 </div>
-                {latest && status.data?.updateAvailable && (
+                {latest && canUpdate && (
                   <div className="text-caption text-fg-2">
-                    {latest.version === current?.version
-                      ? "配套接线可更新"
-                      : `可更新至 ${latest.version}`}
+                    可更新至 {latest.version}
                   </div>
                 )}
-                {status.data?.pendingLoad && (
+                {pending && (
                   <div className="text-caption text-fg-2">已更新，待加载</div>
                 )}
               </div>
               <Button
                 variant="neutral"
                 size="compact"
-                disabled={busy || !status.data?.updateAvailable}
+                disabled={busy || !canUpdate}
                 onClick={() => install.mutate(id)}
               >
                 {install.isPending && install.variables === id ? (
@@ -127,15 +128,14 @@ export function SdkRuntimePanel() {
                 ) : (
                   <ArrowUpCircle className="size-3.5" />
                 )}
-                更新组件包
+                更新 SDK
               </Button>
             </div>
           );
         })}
       </div>
       <p className="mt-2 text-caption text-fg-3">
-        四项使用已验证的兼容组件包；更新时相关 SDK
-        一起更新，账号与聊天保留，不自动重启网关。
+        四项分别检查官方 SDK 版本；点击只更新对应条目，账号与聊天保留，不自动重启网关。
       </p>
     </section>
   );

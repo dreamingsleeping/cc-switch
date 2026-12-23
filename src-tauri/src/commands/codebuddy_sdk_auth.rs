@@ -244,6 +244,7 @@ async fn run_login(
     accounts: Arc<Mutex<()>>,
 ) -> Result<(), String> {
     let mut command = Command::new(&node);
+    let (sdk_snapshot, _) = crate::sdk_official::snapshot(&app, &crate::sdk_runtime::runtime_components(&root)?)?;
     command
         .arg(&script)
         .arg("--region")
@@ -251,6 +252,7 @@ async fn run_login(
         .arg("--profile")
         .arg(&profile)
         .current_dir(&root)
+        .env("CCSWITCH_OFFICIAL_SDK_STATE", sdk_snapshot)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

@@ -64,6 +64,7 @@ mod qoder_accounts;
 pub mod qoder_config;
 mod qoder_gateway;
 mod sdk_runtime;
+mod sdk_official;
 pub mod qoder_models;
 mod services;
 mod session_manager;

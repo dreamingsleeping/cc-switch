@@ -47,6 +47,7 @@ struct GatewayInner {
     child: Option<Box<dyn process_wrap::tokio::ChildWrapper>>,
     pid: Option<u32>,
     loaded_root: Option<PathBuf>,
+    loaded_components: Option<Vec<crate::sdk_runtime::Component>>,
 }
 
 #[derive(Clone)]
@@ -141,6 +142,10 @@ impl QoderGateway {
         self.inner.lock().await.loaded_root.clone()
     }
 
+    pub async fn loaded_sdk_components(&self) -> Option<Vec<crate::sdk_runtime::Component>> {
+        self.inner.lock().await.loaded_components.clone()
+    }
+
     fn set_status(&self, status: QoderGatewayStatus) {
         if let Ok(mut current) = self.status.lock() {
             *current = status;
@@ -164,6 +169,7 @@ impl QoderGateway {
                 inner.child = None;
                 inner.pid = None;
                 inner.loaded_root = None;
+                inner.loaded_components = None;
             }
             exit
         };
@@ -242,6 +248,8 @@ impl QoderGateway {
             std::fs::create_dir_all(&state_root)
                 .map_err(|error| format!("QODER_SDK_GATEWAY_STATE_DIR_FAILED: {error}"))?;
             let mut command = Command::new("powershell.exe");
+            let sdk_root = launcher.parent().and_then(|p|p.parent()).ok_or("SDK 组件目录无效")?;
+            let (sdk_snapshot, sdk_components) = crate::sdk_official::snapshot(&self.app, &crate::sdk_runtime::runtime_components(sdk_root)?)?;
             command
                 .arg("-NoProfile")
                 .arg("-NonInteractive")
@@ -253,6 +261,7 @@ impl QoderGateway {
                 .arg("-Port")
                 .arg(DEFAULT_PORT.to_string())
                 .env("QODER_SDK_GATEWAY_STATE_ROOT", &state_root)
+                .env("CCSWITCH_OFFICIAL_SDK_STATE", &sdk_snapshot)
                 .stdin(Stdio::piped())
                 .stdout(Stdio::piped())
                 .stderr(Stdio::piped())
@@ -275,6 +284,7 @@ impl QoderGateway {
             inner.child = Some(child);
             inner.pid = launcher_pid;
             inner.loaded_root = launcher.parent().and_then(|p| p.parent()).map(Path::to_path_buf);
+            inner.loaded_components = Some(sdk_components);
             drop(inner);
 
             self.set_status(QoderGatewayStatus {
@@ -317,6 +327,7 @@ impl QoderGateway {
             let mut inner = self.inner.lock().await;
             inner.pid = None;
             inner.loaded_root = None;
+            inner.loaded_components = None;
             inner.child.take()
         };
         if let Some(mut child) = child {
@@ -401,6 +412,7 @@ pub(crate) fn sha256_file(path: &Path) -> Result<String, String> {
     Ok(format!("{:x}", hasher.finalize()))
 }
 
+#[cfg(test)]
 pub(crate) fn extract_sidecar_if_needed(archive: &Path, root: &Path) -> Result<(), String> {
     let _guard = SIDECAR_PREPARATION.lock().map_err(|_| "QODER_SDK_GATEWAY_PREPARATION_LOCK_FAILED")?;
     let digest = sha256_file(archive)?;
@@ -709,6 +721,8 @@ pub async fn add_qoder_gateway_account(app: AppHandle, state: State<'_, QoderGat
         let root = launcher.parent().and_then(|scripts| scripts.parent())
             .ok_or("QODER_SDK_GATEWAY_SIDECAR_ROOT_INVALID")?;
         let mut command = tokio::process::Command::new(root.join("runtime/node-tools/node_modules/node/bin/node.exe"));
+        let (sdk_snapshot, _) = crate::sdk_official::snapshot(&app, &crate::sdk_runtime::runtime_components(&root)?)?;
+        command.env("CCSWITCH_OFFICIAL_SDK_STATE", sdk_snapshot);
         command.arg(root.join("scripts/qoder_sdk_account_identity.mjs"))
             .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null())
             .kill_on_drop(true).creation_flags(0x08000000);

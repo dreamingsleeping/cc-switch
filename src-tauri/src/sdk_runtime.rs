@@ -1,23 +1,15 @@
 //! 独立 SDK 组件包：复用应用更新公钥，验证后供下次网关启动使用。
 use base64::Engine;
 use serde::{Deserialize, Serialize};
-use std::{
-    path::{Path, PathBuf},
-    time::Duration,
-};
+use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager, State};
-use tokio::io::AsyncWriteExt;
 
-const FEED: &str =
-    "https://github.com/dreamingsleeping/cc-switch/releases/download/runqu-sdk-runtime/latest.json";
 const IDS: [&str; 4] = [
     "qoder-cn",
     "qoder-global",
     "codebuddy-cn",
     "codebuddy-global",
 ];
-static LATEST: tokio::sync::Mutex<Option<VerifiedManifest>> = tokio::sync::Mutex::const_new(None);
-static INSTALL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -49,6 +41,7 @@ struct Manifest {
 }
 
 #[derive(Clone)]
+#[cfg(test)]
 struct VerifiedManifest {
     manifest: Manifest,
     raw: Vec<u8>,
@@ -177,6 +170,10 @@ fn read_info(root: &Path) -> Result<RuntimeInfo, String> {
     })
 }
 
+pub(crate) fn runtime_components(root: &Path) -> Result<Vec<Component>, String> {
+    Ok(read_info(root)?.components)
+}
+
 pub fn selected_root(app: &AppHandle, bundled: &Path) -> Result<PathBuf, String> {
     let dir = runtime_dir(app)?;
     selected_root_in(&dir, bundled)
@@ -211,34 +208,55 @@ fn selected_root_in(dir: &Path, bundled: &Path) -> Result<PathBuf, String> {
     Ok(root)
 }
 
-async fn status(gateway: &crate::qoder_gateway::QoderGateway) -> Result<RuntimeStatus, String> {
+async fn status(
+    app: &AppHandle,
+    gateway: &crate::qoder_gateway::QoderGateway,
+) -> Result<RuntimeStatus, String> {
     let root = gateway.sidecar_root().await?;
     let installed = read_info(&root)?;
+    let components = crate::sdk_official::installed(app, &installed.components)?;
     let loaded = gateway
         .loaded_sidecar_root()
         .await
         .map(|p| read_info(&p))
         .transpose()?;
-    let latest = LATEST.lock().await;
-    let latest = latest.as_ref().map(|v| &v.manifest);
+    let latest = crate::sdk_official::latest_components().await;
+    let loaded_components = gateway
+        .loaded_sdk_components()
+        .await
+        .or_else(|| loaded.as_ref().map(|i| i.components.clone()));
+    let update_available = latest.as_ref().is_some_and(|items| {
+        items.iter().any(|item| {
+            components
+                .iter()
+                .find(|c| c.id == item.id)
+                .is_some_and(|c| crate::sdk_official::newer(&item.version, &c.version))
+        })
+    });
+    let pending_load = loaded_components.as_ref().is_some_and(|c| c != &components)
+        || loaded
+            .as_ref()
+            .is_some_and(|i| i.generation < installed.generation);
     Ok(RuntimeStatus {
-        components: installed.components,
-        loaded_components: loaded.as_ref().map(|i| i.components.clone()),
-        latest_components: latest.map(|m| m.info.components.clone()),
+        components,
+        loaded_components,
+        latest_components: latest,
         installed_version: Some(installed.version),
-        available_version: latest.map(|m| m.info.version.clone()),
-        update_available: latest.is_some_and(|m| m.info.generation > installed.generation),
-        pending_load: loaded.is_some_and(|i| i.generation < installed.generation),
+        available_version: None,
+        update_available,
+        pending_load,
     })
 }
 
 #[tauri::command]
 pub async fn get_sdk_runtime_status(
+    app: AppHandle,
     gateway: State<'_, crate::qoder_gateway::QoderGateway>,
 ) -> Result<RuntimeStatus, String> {
-    status(&gateway).await
+    status(&app, &gateway).await
 }
 
+#[cfg(test)]
 fn install_archive(
     directory: &Path,
     archive: &Path,
@@ -309,38 +327,11 @@ fn install_archive(
 
 #[tauri::command]
 pub async fn check_sdk_runtime_updates(
+    app: AppHandle,
     gateway: State<'_, crate::qoder_gateway::QoderGateway>,
 ) -> Result<RuntimeStatus, String> {
-    let client = crate::proxy::http_client::get_for_url(FEED);
-    let raw = client
-        .get(FEED)
-        .timeout(Duration::from_secs(30))
-        .send()
-        .await
-        .map_err(|e| format!("SDK 更新检查失败：{e}"))?
-        .error_for_status()
-        .map_err(|e| format!("SDK 更新检查失败：{e}"))?
-        .bytes()
-        .await
-        .map_err(|e| e.to_string())?;
-    let signature = client
-        .get(format!("{FEED}.sig"))
-        .timeout(Duration::from_secs(30))
-        .send()
-        .await
-        .map_err(|e| e.to_string())?
-        .error_for_status()
-        .map_err(|e| e.to_string())?
-        .text()
-        .await
-        .map_err(|e| e.to_string())?;
-    let manifest = verify_manifest(&raw, &signature)?;
-    *LATEST.lock().await = Some(VerifiedManifest {
-        manifest,
-        raw: raw.to_vec(),
-        signature,
-    });
-    status(&gateway).await
+    crate::sdk_official::check().await?;
+    status(&app, &gateway).await
 }
 
 #[cfg(test)]
@@ -445,57 +436,8 @@ pub async fn install_sdk_runtime_update(
     component_id: String,
     expected_version: String,
 ) -> Result<RuntimeStatus, String> {
-    if !IDS.contains(&component_id.as_str()) {
-        return Err("未知 SDK 组件".into());
-    }
-    let _install = INSTALL
-        .try_lock()
-        .map_err(|_| "SDK 组件正在更新，请等待本次完成")?;
-    let verified = LATEST.lock().await.clone().ok_or("请先检查 SDK 更新")?;
-    let manifest = verify_manifest(&verified.raw, &verified.signature)?;
-    if manifest.info.version != expected_version {
-        return Err("SDK 更新版本已变化，请重新检查".into());
-    }
-    let current = read_info(&gateway.sidecar_root().await?)?;
-    if manifest.info.generation <= current.generation {
-        return Err("该 SDK 组件包已经安装或版本较旧，未覆盖".into());
-    }
-    let directory = runtime_dir(&app)?;
-    std::fs::create_dir_all(&directory).map_err(|e| e.to_string())?;
-    let temporary = tempfile::Builder::new()
-        .prefix("download-")
-        .tempdir_in(&directory)
-        .map_err(|e| e.to_string())?;
-    let archive = temporary.path().join("runtime.zip");
-    let client = crate::proxy::http_client::get_for_url(&manifest.download_url);
-    let mut response = client
-        .get(&manifest.download_url)
-        .timeout(Duration::from_secs(600))
-        .send()
-        .await
-        .map_err(|e| e.to_string())?
-        .error_for_status()
-        .map_err(|e| e.to_string())?;
-    let mut output = tokio::fs::File::create(&archive)
-        .await
-        .map_err(|e| e.to_string())?;
-    let mut size = 0u64;
-    while let Some(chunk) = response.chunk().await.map_err(|e| e.to_string())? {
-        size += chunk.len() as u64;
-        if size > manifest.bytes {
-            return Err("SDK 更新包大小不符，未安装".into());
-        }
-        output.write_all(&chunk).await.map_err(|e| e.to_string())?;
-    }
-    output.flush().await.map_err(|e| e.to_string())?;
-    drop(output);
-    let staged = temporary.path().join("staged");
-    tokio::task::spawn_blocking(move || -> Result<(), String> {
-        install_archive(&directory, &archive, &staged, &verified)?;
-        drop(temporary);
-        Ok(())
-    })
-    .await
-    .map_err(|e| e.to_string())??;
-    status(&gateway).await
+    let root = gateway.sidecar_root().await?;
+    let current = crate::sdk_official::installed(&app, &read_info(&root)?.components)?;
+    crate::sdk_official::install(&app, &root, &current, &component_id, &expected_version).await?;
+    status(&app, &gateway).await
 }

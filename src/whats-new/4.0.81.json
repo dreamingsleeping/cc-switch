@@ -1,0 +1,19 @@
+{
+  "version": "4.0.81",
+  "items": [
+    {
+      "type": "improve",
+      "zh": "SDK 更新按各自官方新版本判断，检测到新版即可点击更新对应条目，无需等待兼容组件包；运行中的 SDK 保留原版本，新进程加载所选版本。",
+      "zh-TW": "SDK 更新按各自官方新版本判斷，偵測到新版即可更新對應項目，無需等待相容組件包；執行中的 SDK 保留原版本，新程序載入所選版本。",
+      "en": "Update each regional SDK directly when a newer official version exists, without waiting for a compatibility bundle. Existing processes keep their runtime snapshot.",
+      "ja": "公式 SDK の新バージョンを地域ごとに更新できます。互換パッケージの公開を待つ必要はなく、実行中のプロセスは現在の SDK を維持します。"
+    },
+    {
+      "type": "fix",
+      "zh": "修复网关启动脚本漏传模型倍率；修复多个入口准备 SDK 时相互删除缓存，改为串行准备、完整性检查与独立版本目录。",
+      "zh-TW": "修復閘道啟動腳本漏傳模型倍率；修復多個入口準備 SDK 時互刪快取，改為循序準備、完整性檢查及獨立版本目錄。",
+      "en": "Preserve model multipliers through the gateway launcher. Serialize complete SDK preparation into independent version directories to prevent incomplete cache reuse.",
+      "ja": "ゲートウェイ起動時のモデル倍率の欠落を修正。SDK の準備を直列化し、完全性を確認してから独立したバージョンディレクトリに公開します。"
+    }
+  ]
+}
