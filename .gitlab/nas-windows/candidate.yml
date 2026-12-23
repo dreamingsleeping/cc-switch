@@ -75,6 +75,8 @@ nas_windows_package:
   extends: .nas_windows_package_job
   tags: [ccswitch-nas-package]
   rules:
+    - if: '$NAS_WINDOWS_NATIVE_PACKAGE == "1"'
+      when: never
     - if: '$NAS_WINDOWS_LOCAL_MSI == "1" && $NAS_WINDOWS_EXE_ON_402 == "1"'
       when: never
     - !reference [.nas_windows_candidate, rules]
@@ -83,9 +85,35 @@ nas_windows_package_402:
   extends: .nas_windows_package_job
   tags: [ccswitch-nas-compile-402]
   rules:
+    - if: '$NAS_WINDOWS_NATIVE_PACKAGE == "1"'
+      when: never
     - if: '$NAS_WINDOWS_LOCAL_MSI != "1" || $NAS_WINDOWS_EXE_ON_402 != "1"'
       when: never
     - !reference [.nas_windows_candidate, rules]
+
+nas_windows_package_native:
+  extends: .nas_windows_candidate
+  stage: nas-package
+  tags: [$NAS_NATIVE_RUNNER_TAG]
+  environment:
+    name: nas-native-package
+    action: prepare
+  needs:
+    - job: nas_windows_frontend
+    - job: nas_windows_compile
+      optional: true
+    - job: nas_windows_compile_402
+      optional: true
+  rules:
+    - if: '$NAS_WINDOWS_NATIVE_PACKAGE != "1"'
+      when: never
+    - !reference [.nas_windows_candidate, rules]
+  script:
+    - '& $env:NAS_NATIVE_PYTHON .gitlab/nas-windows/native_package.py'
+  artifacts:
+    when: always
+    paths: [nas-msi-properties.txt, nas-package-manifest.json, nas-license-verification.json, nas-native-validation.json, nas-native-phases.json]
+    expire_in: 7 days
 
 .nas_windows_sign_job:
   extends: .nas_windows_candidate
@@ -102,7 +130,11 @@ nas_windows_package_402:
 nas_windows_sign:
   extends: .nas_windows_sign_job
   tags: [ccswitch-nas-package]
-  needs: [nas_windows_package]
+  needs:
+    - job: nas_windows_package
+      optional: true
+    - job: nas_windows_package_native
+      optional: true
   rules:
     - if: '$NAS_WINDOWS_LOCAL_MSI == "1" && $NAS_WINDOWS_EXE_ON_402 == "1"'
       when: never
@@ -111,7 +143,11 @@ nas_windows_sign:
 nas_windows_sign_402:
   extends: .nas_windows_sign_job
   tags: [ccswitch-nas-compile-402]
-  needs: [nas_windows_package_402]
+  needs:
+    - job: nas_windows_package_402
+      optional: true
+    - job: nas_windows_package_native
+      optional: true
   rules:
     - if: '$NAS_WINDOWS_LOCAL_MSI != "1" || $NAS_WINDOWS_EXE_ON_402 != "1"'
       when: never

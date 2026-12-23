@@ -14,6 +14,7 @@ phase frontend.typecheck
 pnpm typecheck
 phase frontend.tests
 pnpm test:unit tests/components/QoderGatewayPanel.test.tsx src/config/codexProviderPresets.test.ts tests/components/AboutSection.test.tsx tests/lib/whatsNew.test.ts tests/components/QoderRequestUsage.test.tsx tests/components/CodexFormFields.qoderAccount.test.tsx tests/components/CodeBuddySdkAuthSection.test.tsx tests/components/WorkBuddyEditionSelect.test.tsx
+pnpm test:unit tests/components/FetchedModelPicker.multiplier.test.tsx tests/components/SdkRuntimePanel.test.tsx
 phase frontend.renderer
 pnpm build:renderer
 phase frontend.licenses

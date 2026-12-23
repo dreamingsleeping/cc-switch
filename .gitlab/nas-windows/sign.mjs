@@ -1,9 +1,11 @@
-import { createReadStream, existsSync } from 'node:fs';
-import { readFile, writeFile } from 'node:fs/promises';
+import { createReadStream, createWriteStream, existsSync } from 'node:fs';
+import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
+import {Readable} from 'node:stream';
+import {pipeline as pipe} from 'node:stream/promises';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
-import {packageFiles, uploadVerified} from './upload_verified.mjs';
+import {packageFiles, uploadVerified, nativeReceiptHash} from './upload_verified.mjs';
 const env = process.env;
 if (!env.TAURI_SIGNING_PRIVATE_KEY) throw new Error('Protected signing credential unavailable');
 const pkg = JSON.parse(await readFile('package.json', 'utf8'));
@@ -17,6 +19,28 @@ const publicKey = path.join(env.CI_PROJECT_DIR, 'updater.pub');
 await writeFile(publicKey, Buffer.from(cfg.plugins.updater.pubkey, 'base64'));
 const hash = async file => { const h = createHash('sha256'); for await (const b of createReadStream(file)) h.update(b); return h.digest('hex'); };
 const files = {};
+let embeddedExeHash;
+if (manifest.storage==='generic-native') {
+  const name=names[0], expected=manifest.files[name];
+  const receipt=JSON.parse((await readFile('nas-native-validation.json','utf8')).replace(/^\uFEFF/,''));
+  const sdk=JSON.parse(await readFile('.gitlab/nas-windows/sidecar-input.json','utf8'));
+  embeddedExeHash=nativeReceiptHash(receipt,env.CI_COMMIT_SHA,env.CI_PIPELINE_ID,pkg.version,expected,sdk.sha256);
+  await mkdir(directory,{recursive:true});
+  const file=path.join(directory,name);
+  if (!existsSync(file)) {
+    const started=performance.now();
+    const response=await fetch(`${project}/${encodeURIComponent(name)}`,{headers:{'JOB-TOKEN':env.CI_JOB_TOKEN},redirect:'error'});
+    if(!response.ok) throw Error(`Native installer download HTTP ${response.status}`);
+    const temporary=file+'.download';
+    await pipe(Readable.fromWeb(response.body),createWriteStream(temporary));
+    if(await hash(temporary)!==expected) throw Error('Native installer transport checksum mismatch');
+    await rename(temporary,file);
+    console.log(`NAS_TRANSFER downloaded name=${name} seconds=${((performance.now()-started)/1000).toFixed(3)}`);
+  }
+} else {
+  embeddedExeHash = await hash(path.join(directory, 'cc-switch.exe'));
+  if (embeddedExeHash !== manifest.files['cc-switch.exe']) throw new Error('Embedded executable handoff hash mismatch');
+}
 for (const name of names) {
   console.time(`NAS_PHASE sign.verify_and_sign.${name}`);
   const file = path.join(directory, name);
@@ -37,8 +61,6 @@ for (const name of names) {
 console.time('NAS_PHASE sign.remote_inventory');
 const knownFiles = await packageFiles(env.CI_API_V4_URL, env.CI_PROJECT_ID, `pipeline-${env.CI_PIPELINE_ID}`, env.CI_JOB_TOKEN);
 console.timeEnd('NAS_PHASE sign.remote_inventory');
-const embeddedExeHash = await hash(path.join(directory, 'cc-switch.exe'));
-if (embeddedExeHash !== manifest.files['cc-switch.exe']) throw new Error('Embedded executable handoff hash mismatch');
 async function upload(file) {
   const name = path.basename(file);
   await uploadVerified(file, files[name] || await hash(file), project, env.CI_JOB_TOKEN, knownFiles);

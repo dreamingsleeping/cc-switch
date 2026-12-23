@@ -20,6 +20,12 @@
 
 ## 封装与传输
 
+`NAS_WINDOWS_NATIVE_PACKAGE=1` 与专用 `NAS_NATIVE_RUNNER_TAG` 可将封装交给已获准的临时 Windows 执行器；未设置时保留原 Wine 路径。临时执行器仅限本项目受保护任务，不安装客户端或常驻服务，测试结束注销。
+
+原生作业只取 DevNAS 已编译的 EXE/前端/许可证输入，不再次编译。它使用固定版本 Tauri 2.12.4 和 WiX 3.14，执行 Windows 完整 ICE、原升级身份、全 EXE 字节（仅允许官方 MSI 标记变化）、固定 SDK 哈希及包内许可证核验。首次上传未签名 MSI 后，NAS 签名作业下载并复核整包 SHA256 和同源验包凭据，再使用原受保护私钥签名。签名私钥只在 `nas-candidate-sign` 环境，原生作业主动拒收私钥。
+
+NAS 签名阶段复用同一通用包文件，不再上传相同 MSI；只补充签名和报告。临时执行器的源码、工具和缓存路径均由已核配置提供，不依赖开发工作目录的可变 SDK ZIP。
+
 Wine 前缀按实际 Wine 版本隔离在已有 `/work/cache/wine-prefixes` 下；只复用初始化后的工具环境。安装包每次重新封装、验内容；原生 Windows ICE 仍是正式发布前置，不以 Wine 的候选流程代替。
 
 当前公开发布仅提供 MSI，因此仅上传 MSI、签名和报告；EXE 哈希作为 `embedded_exe_sha256` 留在报告，在解包验收时核对，不重复签名/上传独立 EXE。

@@ -15,6 +15,19 @@ export async function packageFiles(apiBase, projectId, version, token) {
   return files;
 }
 
+export function nativeReceiptHash(receipt, source, pipeline, version, msiHash, sdkHash) {
+  if (receipt.source_sha!==source || receipt.pipeline_id!==pipeline || receipt.version!==version
+      || receipt.msi_sha256!==msiHash || receipt.sidecar_sha256!==sdkHash
+      || receipt.native_ice_passed!==true || receipt.installed!==false
+      || receipt.upgrade_code!=='{55F90CA4-617A-5350-A7CF-F6F24252866B}'
+      || !/^[a-f0-9]{64}$/.test(receipt.embedded_exe_sha256)
+      || receipt.licenses?.main_license_files!==3 || receipt.licenses?.runtime_notices_match_source!==true
+      || !['frontend','rust','sdk'].every(group=>receipt.licenses?.dependencies?.[group]>0)) {
+    throw Error('Native package receipt does not match this source, SDK or validated installer');
+  }
+  return receipt.embedded_exe_sha256;
+}
+
 export async function uploadVerified(file, checksum, endpoint, token, knownFiles) {
   const name = path.basename(file), bytes = statSync(file).size;
   const existing = knownFiles.filter(f => f.file_name === name);
