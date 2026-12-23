@@ -12,6 +12,7 @@ export interface FetchedModel {
   id: string;
   displayName?: string;
   qoderCatalogMetadata?: {
+    multiplier?: number;
     contextWindow?: number;
     reasoningEfforts?: string[];
     defaultReasoningLevel?: string;

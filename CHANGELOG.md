@@ -1,5 +1,9 @@
 # Changelog
 
+## 未发布
+
+- 模型选择弹窗显示 SDK 官方目录倍率；保留 `0.00×`，缺失不补零，同名模型按原 ID 独立选择。需同时加载包含倍率字段的新网关输入，本次没有升级 SDK。
+
 All notable changes to CC Switch will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),

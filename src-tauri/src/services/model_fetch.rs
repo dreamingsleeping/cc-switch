@@ -25,6 +25,8 @@ pub struct FetchedModel {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct QoderCatalogMetadata {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    multiplier: Option<f64>,
     context_window: Option<u32>,
     reasoning_efforts: Option<Vec<String>>,
     default_reasoning_level: Option<String>,
@@ -783,6 +785,20 @@ mod tests {
         assert_eq!(data[0].id, "gpt-4");
         assert_eq!(data[0].owned_by.as_deref(), Some("openai"));
         assert_eq!(data[1].id, "claude-3-sonnet");
+    }
+
+    #[test]
+    fn subscription_catalog_keeps_zero_multiplier_and_omits_missing_multiplier() {
+        let resp: ModelsResponse = serde_json::from_value(serde_json::json!({"data": [
+            {"id": "flash", "display_name": "Flash", "qoder_catalog_metadata": {"multiplier": 0}},
+            {"id": "flash-sg", "display_name": "Flash", "qoder_catalog_metadata": {"multiplier": 0.03}},
+            {"id": "auto", "qoder_catalog_metadata": {}}
+        ]})).unwrap();
+        let models = models_from_response(resp, None, false);
+        let wire = serde_json::to_value(models).unwrap();
+        assert!(wire[0]["qoderCatalogMetadata"].get("multiplier").is_none());
+        assert_eq!(wire[1]["qoderCatalogMetadata"]["multiplier"], 0.0);
+        assert_eq!(wire[2]["qoderCatalogMetadata"]["multiplier"], 0.03);
     }
 
     #[test]

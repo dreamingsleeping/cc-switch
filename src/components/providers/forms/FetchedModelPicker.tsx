@@ -117,7 +117,11 @@ export function FetchedModelPicker({
           models={models}
           configuredModelIds={configuredModelIds}
           onApply={(selection) => {
-            if (refreshOnApply || selection.add.length > 0 || selection.remove.length > 0) {
+            if (
+              refreshOnApply ||
+              selection.add.length > 0 ||
+              selection.remove.length > 0
+            ) {
               onApply(selection);
             }
             setOpen(false);
@@ -256,7 +260,13 @@ function FetchedModelPickerBody({
 
   // 厂商列定宽，参数列才能上下对齐；没有一个模型带厂商时不占位。
   const showOwner = models.some((model) => model.ownedBy);
-  const renderRow = (id: string, ownedBy: string | null, first: boolean, displayName?: string) => (
+  const renderRow = (
+    id: string,
+    ownedBy: string | null,
+    first: boolean,
+    displayName?: string,
+    multiplier?: number,
+  ) => (
     <li key={id} className={cn(!first && "border-t border-border")}>
       <label className="flex cursor-pointer items-center gap-2.5 py-2 pe-3 ps-3.5 hover:bg-subtle">
         <input
@@ -269,6 +279,11 @@ function FetchedModelPickerBody({
         <span className="min-w-0 flex-1 truncate text-body" title={id}>
           {displayName ?? id}
         </span>
+        {multiplier !== undefined && (
+          <span className="w-14 shrink-0 text-end text-caption tabular-nums text-fg-2">
+            {multiplier.toFixed(2)}×
+          </span>
+        )}
         {summaries.has(id) && (
           <span className="shrink-0 text-caption tabular-nums text-fg-2">
             {summaries.get(id)}
@@ -391,7 +406,13 @@ function FetchedModelPickerBody({
               visibleFetched.length > 0 &&
               groupHeading(t("providerForm.modelPicker.fromProvider"))}
             {visibleFetched.map((model, index) =>
-              renderRow(model.id, model.ownedBy, index === 0, model.displayName),
+              renderRow(
+                model.id,
+                model.ownedBy,
+                index === 0,
+                model.displayName,
+                model.qoderCatalogMetadata?.multiplier,
+              ),
             )}
           </ul>
         )}
