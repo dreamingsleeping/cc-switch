@@ -70,8 +70,7 @@ def save(cache, key, exe, licenses, source_sha):
 if __name__ == '__main__':
     command, *args = sys.argv[1:]
     if command == 'key':
-        compiler = subprocess.check_output(['rustc', '+1.95', '-vV']).decode()
-        compiler += subprocess.check_output(['cargo', '+1.95', 'xwin', '--version']).decode()
+        compiler = Path(args[1]).read_text(encoding='utf-8')
         compiler += json.dumps({k: v for k, v in os.environ.items() if k.startswith(('CARGO_PROFILE_', 'CARGO_TARGET_', 'XWIN_')) or k in ['RUSTFLAGS', 'CARGO_ENCODED_RUSTFLAGS', 'RUSTC_WRAPPER', 'CI_JOB_IMAGE']}, sort_keys=True)
         print(input_key(args[0], os.environ['CI_PROJECT_DIR'], compiler, Path(os.environ['CI_PROJECT_DIR']) / 'nas-build/build-input-files.json'))
     elif command == 'restore':

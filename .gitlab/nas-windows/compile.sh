@@ -20,14 +20,15 @@ git archive "$CI_COMMIT_SHA" | tar -xf - -C /work/source
 cp -a dist /work/source/dist
 python3 .gitlab/nas-windows/package_io.py stage /work/source
 cd /work/source
-rustc +1.95 --version
-cargo +1.95 xwin --version
+BUILD_DIR="$CI_PROJECT_DIR/nas-build"
+mkdir -p "$BUILD_DIR"
+rustc +1.95 -vV > "$BUILD_DIR/compiler-identity.txt"
+cargo +1.95 xwin --version >> "$BUILD_DIR/compiler-identity.txt"
+cat "$BUILD_DIR/compiler-identity.txt"
 phase compile.ci_unit_tests
 python3 -m unittest discover -s "$CI_PROJECT_DIR/.gitlab/nas-windows" -p 'test_*.py'
 phase compile.cache_lookup
-BUILD_DIR="$CI_PROJECT_DIR/nas-build"
-mkdir -p "$BUILD_DIR"
-INPUT_HASH=$(python3 "$CI_PROJECT_DIR/.gitlab/nas-windows/build_cache.py" key /work/source)
+INPUT_HASH=$(python3 "$CI_PROJECT_DIR/.gitlab/nas-windows/build_cache.py" key /work/source "$BUILD_DIR/compiler-identity.txt")
 if python3 "$CI_PROJECT_DIR/.gitlab/nas-windows/build_cache.py" restore /work/cache/verified-executables "$INPUT_HASH" "$BUILD_DIR"; then
   EXE="$BUILD_DIR/cc-switch.exe"
 else

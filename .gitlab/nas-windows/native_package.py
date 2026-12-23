@@ -16,6 +16,13 @@ def digest(path):
         return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
+def checked_tool(value, expected_hash):
+    path=Path(value)
+    if not path.is_absolute() or not path.is_file() or digest(path)!=expected_hash:
+        raise ValueError('Native tool differs from the reviewed toolchain')
+    return str(path.resolve())
+
+
 def main():
     if os.name != 'nt' or os.environ.get('TAURI_SIGNING_PRIVATE_KEY'):
         raise RuntimeError('Native package requires Windows and must not receive the signing key')
@@ -34,9 +41,10 @@ def main():
     cache=Path(env['NAS_NATIVE_CACHE']).resolve()
     directory=cache/('pipeline-'+pipeline);directory.mkdir(parents=True,exist_ok=True)
     node, python, cli=env['NAS_NATIVE_NODE'],env['NAS_NATIVE_PYTHON'],env['NAS_NATIVE_TAURI_CLI']
-    cli_version=subprocess.check_output([node,cli,'--version']).decode().strip()
-    assert cli_version=='tauri-cli 2.12.4','Unreviewed native bundler version'
-    inputs={'source':sha,'version':version,'raw_exe_sha256':raw_sha,'sdk_sha256':pin['sha256'],'cli':cli_version,'node':subprocess.check_output([node,'--version']).decode().strip()}
+    tools=json.loads((source/'.gitlab/nas-windows/native-toolchain.json').read_text())
+    node=checked_tool(node,tools['node_sha256']);cli=checked_tool(cli,tools['cli_sha256'])
+    checked_tool(Path(cli).parent.parent/'cli-win32-x64-msvc/cli.win32-x64-msvc.node',tools['binding_sha256'])
+    inputs={'source':sha,'version':version,'raw_exe_sha256':raw_sha,'sdk_sha256':pin['sha256'],'cli':tools['cli_version'],'node':tools['node_version']}
     sdk_cache=cache/'sidecars'/(pin['sha256']+'.zip');sdk_cache.parent.mkdir(parents=True,exist_ok=True)
     phase=[]
     def run(name,args):

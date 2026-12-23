@@ -9,4 +9,5 @@ const endpoint=`${api}/projects/${env.CI_PROJECT_ID}/packages/generic/ccswitch-n
 const known=await packageFiles(api,env.CI_PROJECT_ID,version,env.CI_JOB_TOKEN);
 const entries=Object.entries(manifest.files);
 if(entries.length!==1 || !/^CC-Switch_[0-9]+\.[0-9]+\.[0-9]+_x64_en-US\.msi$/.test(entries[0][0])) throw Error('Unexpected native payload set');
-await uploadVerified(process.argv[2],entries[0][1],endpoint,env.CI_JOB_TOKEN,known);
+const pkg=JSON.parse(await readFile('package.json','utf8'));
+await uploadVerified(process.argv[2],entries[0][1],endpoint,env.CI_JOB_TOKEN,known,pkg.version);

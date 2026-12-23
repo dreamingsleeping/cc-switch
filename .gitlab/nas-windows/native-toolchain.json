@@ -1,0 +1,7 @@
+{
+  "node_version": "v24.14.1",
+  "cli_version": "tauri-cli 2.12.4",
+  "node_sha256": "58e74bf02fc5bbacc41dcb8bef089961cd5bddd37830b87784e4fc624d145d1f",
+  "cli_sha256": "d06dd9b4585c22d61af175b5a02fd7c8553ca1ac0bba2c76f25fa6e85054b8ac",
+  "binding_sha256": "1362ea4e49f3468e2991ecb08b3b2f27491cbeb6f3eec5fa83e5c1589d8c62d7"
+}

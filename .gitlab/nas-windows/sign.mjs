@@ -63,7 +63,7 @@ const knownFiles = await packageFiles(env.CI_API_V4_URL, env.CI_PROJECT_ID, `pip
 console.timeEnd('NAS_PHASE sign.remote_inventory');
 async function upload(file) {
   const name = path.basename(file);
-  await uploadVerified(file, files[name] || await hash(file), project, env.CI_JOB_TOKEN, knownFiles);
+  await uploadVerified(file, files[name] || await hash(file), project, env.CI_JOB_TOKEN, knownFiles,pkg.version);
 }
 for (const name of names) { await upload(path.join(directory,name)); await upload(path.join(directory,name+'.sig')); }
 const report = {source_sha: env.CI_COMMIT_SHA, version: pkg.version, pipeline: env.CI_PIPELINE_URL, package_version: `pipeline-${env.CI_PIPELINE_ID}`, files, embedded_exe_sha256: embeddedExeHash, status:'signed-candidate', native_windows_ice_validation_required_before_release:true};
