@@ -492,6 +492,8 @@ async fn install_and_restart(
     update: tauri_plugin_updater::Update,
     bytes: Vec<u8>,
 ) -> Result<bool, String> {
+    // 在退出清理及启动安装器之前复核；离线缓存也不能绕过版本和来源检查。
+    crate::app_update::validate_update(&update, &app.package_info().version.to_string())?;
     log::info!("开始安装应用更新: {}", update.version);
 
     #[cfg(target_os = "windows")]

@@ -1,4 +1,3 @@
-import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   act,
@@ -12,6 +11,8 @@ import { IconPicker } from "@/components/IconPicker";
 import { listCustomIcons, setCustomIcons } from "../msw/state";
 import { pngDataUri } from "../fixtures/customIcon";
 import { createTestQueryClient } from "../utils/testQueryClient";
+import { customIconsApi } from "@/lib/api/customIcons";
+import { customIconKeys } from "@/lib/query/customIcons";
 
 const normalizeIconFile = vi.hoisted(() => vi.fn());
 vi.mock("@/utils/customIcon", async (importOriginal) => ({
@@ -22,25 +23,36 @@ vi.mock("@/utils/customIcon", async (importOriginal) => ({
 const CUSTOM = pngDataUri(96, 96);
 const OTHER = pngDataUri(64, 64);
 
-function withClient(ui: ReactElement) {
-  const client = createTestQueryClient();
-  return <QueryClientProvider client={client}>{ui}</QueryClientProvider>;
-}
-
-function renderPicker(props: {
-  value?: string;
-  onValueChange?: (icon: string) => void;
-  defaultName?: string;
-}) {
+function renderPicker(
+  props: {
+    value?: string;
+    onValueChange?: (icon: string) => void;
+    defaultName?: string;
+  },
+  client = createTestQueryClient(),
+) {
   return render(
-    withClient(
+    <QueryClientProvider client={client}>
       <IconPicker
         value={props.value}
         onValueChange={props.onValueChange ?? (() => {})}
         defaultName={props.defaultName}
-      />,
-    ),
+      />
+    </QueryClientProvider>,
   );
+}
+
+async function renderLibraryPicker(props: Parameters<typeof renderPicker>[0]) {
+  const icons = listCustomIcons();
+  const client = createTestQueryClient();
+  // Load the actual configured MSW fixture before testing library interactions.
+  expect(
+    await client.fetchQuery({
+      queryKey: customIconKeys.all,
+      queryFn: customIconsApi.list,
+    }),
+  ).toEqual(icons);
+  return renderPicker(props, client);
 }
 
 /** 上传一个文件，返回让处理完成的函数 */
@@ -98,12 +110,13 @@ describe("IconPicker my icons", () => {
   });
 
   it("lists library icons by name and selects one on click", async () => {
-    setCustomIcons([
+    const icons = [
       { id: "a", name: "Relay A", data: CUSTOM, createdAt: 1 },
       { id: "b", name: "Relay B", data: OTHER, createdAt: 2 },
-    ]);
+    ];
+    setCustomIcons(icons);
     const onValueChange = vi.fn();
-    renderPicker({ value: OTHER, onValueChange });
+    await renderLibraryPicker({ value: OTHER, onValueChange });
 
     fireEvent.click(await screen.findByRole("button", { name: "Relay A" }));
     expect(onValueChange).toHaveBeenCalledWith(CUSTOM);
@@ -118,7 +131,7 @@ describe("IconPicker my icons", () => {
       { id: "a", name: "Relay A", data: CUSTOM, createdAt: 1 },
       { id: "b", name: "Other", data: OTHER, createdAt: 2 },
     ]);
-    renderPicker({ value: "claude" });
+    await renderLibraryPicker({ value: "claude" });
     await screen.findByRole("button", { name: "Relay A" });
 
     fireEvent.change(screen.getByRole("textbox"), {
@@ -149,7 +162,7 @@ describe("IconPicker my icons", () => {
   it("renames and deletes library icons without touching the selection", async () => {
     setCustomIcons([{ id: "a", name: "Old", data: CUSTOM, createdAt: 1 }]);
     const onValueChange = vi.fn();
-    renderPicker({ value: "claude", onValueChange });
+    await renderLibraryPicker({ value: "claude", onValueChange });
     await screen.findByRole("button", { name: "Old" });
 
     fireEvent.click(screen.getByLabelText("iconPicker.rename"));

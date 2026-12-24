@@ -1,4 +1,4 @@
-import { vi, expect, it, describe } from "vitest";
+import { vi, expect, it, describe, beforeEach } from "vitest";
 import {
   act,
   fireEvent,
@@ -29,6 +29,11 @@ import {
 } from "./appsPageTestHelpers";
 import type { ToolVersions } from "./appsPageTestHelpers";
 import userEvent from "@testing-library/user-event";
+
+// Module loading belongs to fixture setup, before the timed behavior test.
+beforeEach(async () => {
+  await import("@/components/apps/AppsPage");
+});
 
 describe("AppsPage installation channels", () => {
   it("keeps post-update installation details when the initial bulk probe resolves late", async () => {
@@ -1496,6 +1501,14 @@ describe("AppsPage installation channels", () => {
           );
           try {
             const dialog = within(screen.getByRole("dialog"));
+            // Avoid repeatedly computing every button's role/name for each channel.
+            const actionButton = (name: string) => {
+              const button = dialog.getByLabelText(name, { selector: "button" });
+              expect(button).toHaveRole("button");
+              expect(button).toHaveAccessibleName(name);
+              expect(button).toBeVisible();
+              return button;
+            };
             expect(
               dialog.queryAllByRole("button", { name: /^common.copy / }),
               `${app} on ${platform}`,
@@ -1514,9 +1527,9 @@ describe("AppsPage installation channels", () => {
                       ].includes(channel.name)
                     ? "installDownloadPage"
                     : "installDownload";
-              const openGuide = dialog.getByRole("button", {
-                name: `appsPage.${action} ${channel.name}`,
-              });
+              const openGuide = actionButton(
+                `appsPage.${action} ${channel.name}`,
+              );
               fireEvent.click(openGuide);
               expect(mocks.openExternal).toHaveBeenLastCalledWith(
                 channel.guide,
@@ -1543,9 +1556,7 @@ describe("AppsPage installation channels", () => {
             for (const channel of executableChannels) {
               await act(async () => {
                 fireEvent.click(
-                  dialog.getByRole("button", {
-                    name: `settings.toolInstall ${channel.name}`,
-                  }),
+                  actionButton(`settings.toolInstall ${channel.name}`),
                 );
               });
               expect(onInstall).toHaveBeenLastCalledWith(app, channel.method);

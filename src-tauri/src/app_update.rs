@@ -86,15 +86,39 @@ fn pending_guard() -> std::sync::MutexGuard<'static, Option<PendingUpdate>> {
     PENDING.lock_recover()
 }
 
+fn require_newer_version(current: &str, target: &str) -> Result<(), String> {
+    let current = semver::Version::parse(current)
+        .map_err(|_| "无法确认当前应用版本，已阻止安装更新".to_string())?;
+    let target = semver::Version::parse(target)
+        .map_err(|_| "更新版本号无效，已阻止安装更新".to_string())?;
+    if target.cmp_precedence(&current) != std::cmp::Ordering::Greater {
+        return Err(format!("已阻止安装旧版或相同版本：当前 {current}，更新 {target}"));
+    }
+    Ok(())
+}
+
+/// 缓存和安装入口都重新校验，不能只相信先前的在线检查结果。
+pub fn validate_update(update: &Update, current: &str) -> Result<(), String> {
+    require_newer_version(current, &update.version)?;
+    #[cfg(target_os = "windows")]
+    if !allowed_update_download(&update.download_url) {
+        return Err("更新包地址不属于润趣特别版的发布仓库".into());
+    }
+    Ok(())
+}
+
 /// 已下载、待安装的版本；开关关着时视为没有。
 pub fn ready() -> Option<ReadyUpdate> {
     if !enabled() {
         return None;
     }
-    pending_guard().as_ref().map(|pending| ReadyUpdate {
-        version: pending.update.version.clone(),
-        notes: pending.update.body.clone(),
-    })
+    pending_guard()
+        .as_ref()
+        .filter(|pending| validate_update(&pending.update, env!("CARGO_PKG_VERSION")).is_ok())
+        .map(|pending| ReadyUpdate {
+            version: pending.update.version.clone(),
+            notes: pending.update.body.clone(),
+        })
 }
 
 pub fn status(routing_in_use: bool) -> AutoUpdateStatus {
@@ -112,7 +136,10 @@ pub fn status(routing_in_use: bool) -> AutoUpdateStatus {
 pub fn pending_bytes_for(version: &str) -> Option<Vec<u8>> {
     pending_guard()
         .as_ref()
-        .filter(|pending| pending.update.version == version)
+        .filter(|pending| {
+            pending.update.version == version
+                && validate_update(&pending.update, env!("CARGO_PKG_VERSION")).is_ok()
+        })
         .map(|pending| pending.bytes.clone())
 }
 
@@ -120,6 +147,7 @@ pub fn pending_bytes_for(version: &str) -> Option<Vec<u8>> {
 pub fn any_pending() -> Option<(Update, Vec<u8>)> {
     pending_guard()
         .as_ref()
+        .filter(|pending| validate_update(&pending.update, env!("CARGO_PKG_VERSION")).is_ok())
         .map(|pending| (pending.update.clone(), pending.bytes.clone()))
 }
 
@@ -225,12 +253,8 @@ fn allowed_update_download(url: &updater_http::Url) -> bool {
 
 pub async fn check_update(app: &AppHandle) -> Result<Option<Update>, String> {
     let update = build_updater(app)?.check().await.map_err(|e| format!("检查更新失败: {e}"))?;
-    #[cfg(target_os = "windows")]
     if let Some(update) = &update {
-        let url = &update.download_url;
-        if !allowed_update_download(url) {
-            return Err("更新包地址不属于润趣特别版的发布仓库".into());
-        }
+        validate_update(update, &app.package_info().version.to_string())?;
     }
     Ok(update)
 }
@@ -318,6 +342,27 @@ pub fn spawn_background_loop(app: AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn updates_reject_old_equal_invalid_and_metadata_only_versions() {
+        for target in [
+            "4.0.61", "4.0.81", "4.0.82", "4.0.82+rebuilt", "4.0.82-beta.1", "",
+            "runqu-v4.0.83", "not-a-version",
+        ] {
+            assert!(require_newer_version("4.0.82", target).is_err(), "{target}");
+        }
+        assert!(require_newer_version("unknown", "4.0.83").is_err());
+        assert!(require_newer_version("4.0.82", "4.0.83").is_ok());
+        assert!(require_newer_version("4.0.82-beta.1", "4.0.82").is_ok());
+    }
+
+    #[test]
+    fn windows_packages_disable_downgrades_without_changing_upgrade_identity() {
+        let config: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        assert_eq!(config["bundle"]["windows"]["allowDowngrades"], false);
+        assert_eq!(config["identifier"], "com.ccswitch.desktop");
+    }
 
     #[cfg(target_os = "windows")]
     #[test]
