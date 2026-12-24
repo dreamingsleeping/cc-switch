@@ -34,6 +34,7 @@ export function useCodeBuddySdkAuth() {
   );
   const [removing, setRemoving] = useState(false);
   const [reloadingGateway, setReloadingGateway] = useState(false);
+  const loadingGatewayRef = useRef(false);
   const flowIdRef = useRef<string | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const generationRef = useRef(0);
@@ -70,14 +71,28 @@ export function useCodeBuddySdkAuth() {
     setError(null);
   }, [stopTimer]);
 
-  const reloadGateway = useCallback(async () => {
+  const reloadGateway = useCallback(async (accountId?: string, restart = true) => {
+    if (loadingGatewayRef.current) return;
+    loadingGatewayRef.current = true;
     setReloadingGateway(true);
     try {
-      await codeBuddySdkApi.restartGateway();
-      toast.success("网关已就绪，可以获取模型目录。");
+      if (accountId && !restart) {
+        try {
+          await codeBuddySdkApi.listModels(accountId);
+        } catch (error) {
+          if (!String(error).includes("QODER_SDK_GATEWAY_ACCOUNT_UNAVAILABLE")) throw error;
+          await codeBuddySdkApi.restartGateway();
+          await codeBuddySdkApi.listModels(accountId);
+        }
+      } else {
+        await codeBuddySdkApi.restartGateway();
+        if (accountId) await codeBuddySdkApi.listModels(accountId);
+      }
+      toast.success(accountId ? "所选账号网关已就绪，可以获取模型目录。" : "网关已就绪，可以获取模型目录。");
     } catch (error) {
-      toast.error(`账号已保存，但网关加载失败：${error instanceof Error ? error.message : String(error)}`);
+      toast.error(`网关加载失败：${error instanceof Error ? error.message : String(error)}`);
     } finally {
+      loadingGatewayRef.current = false;
       setReloadingGateway(false);
     }
   }, []);
@@ -110,11 +125,11 @@ export function useCodeBuddySdkAuth() {
         flowIdRef.current = null;
         setStarting(false);
         setPollingState("success");
-        setCompletedAccountId(accountId);
         setAuthUrl(null);
         authUrlRef.current = null;
         await queryClient.invalidateQueries({ queryKey: ACCOUNTS_KEY });
-        await queryClient.refetchQueries({ queryKey: ACCOUNTS_KEY });
+        if (generation !== generationRef.current) return;
+        setCompletedAccountId(accountId);
         setPollingState("idle");
       };
 

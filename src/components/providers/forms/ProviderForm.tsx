@@ -100,6 +100,7 @@ import {
 } from "./BillingMultiplierField";
 import {
   codexApiFormatFromWireApi,
+  extractCodexBaseUrl,
   extractCodexWireApi,
   setCodexWireApi,
   extractCodexModelName,
@@ -1172,9 +1173,19 @@ function ProviderFormFull({
   );
   const presetProviderType = getPresetProviderType(selectedPresetEntry?.preset);
   const preset = selectedPresetEntry?.preset;
-  const codeBuddySdkRegion =
-    preset && "codeBuddySdkRegion" in preset ? preset.codeBuddySdkRegion : undefined;
   const initialProviderType = initialData?.meta?.providerType;
+  const presetCodeBuddyRegion = preset && "codeBuddySdkRegion" in preset
+    ? preset.codeBuddySdkRegion : undefined;
+  const savedCodeBuddyConfig = initialData?.settingsConfig?.config;
+  const savedCodeBuddyBase = typeof savedCodeBuddyConfig === "string"
+    ? extractCodexBaseUrl(savedCodeBuddyConfig) : undefined;
+  const savedCodeBuddyRegion = /^http:\/\/127\.0\.0\.1:8090\/accounts\/cb-(cn|global)(?:-[a-f0-9]{32})?\/v1\/?$/.exec(savedCodeBuddyBase ?? "")?.[1]
+    ?? /^cb-(cn|global)-[a-f0-9]{32}$/.exec(resolveManagedAccountId(initialData?.meta, "codebuddy_sdk") ?? "")?.[1]
+    ?? codexProviderPresets.find((entry) => entry.providerType === "codebuddy_sdk"
+      && entry.websiteUrl === initialData?.websiteUrl?.replace(/\/$/, ""))?.codeBuddySdkRegion;
+  const codeBuddySdkRegion = presetCodeBuddyRegion ??
+    (initialProviderType === "codebuddy_sdk" && (savedCodeBuddyRegion === "cn" || savedCodeBuddyRegion === "global")
+      ? savedCodeBuddyRegion : undefined);
   const hasManagedCopilotIdentity =
     presetProviderType === "github_copilot" ||
     initialProviderType === "github_copilot";
@@ -3096,7 +3107,10 @@ function ProviderFormFull({
                 isCodeBuddySdkPreset={isCodeBuddySdkProvider}
                 codeBuddySdkRegion={codeBuddySdkRegion}
                 isCodeBuddySdkAuthenticated={codeBuddySdkAccounts.length > 0}
-                selectedCodeBuddySdkAccountId={selectedCodeBuddySdkAccountId}
+                selectedCodeBuddySdkAccountId={
+                  !codeBuddySdkRegion || selectedCodeBuddySdkAccountId?.startsWith(`cb-${codeBuddySdkRegion}-`)
+                    ? selectedCodeBuddySdkAccountId : null
+                }
                 onCodeBuddySdkAccountSelect={setSelectedCodeBuddySdkAccountId}
                 codexApiKey={codexApiKey}
                 onApiKeyChange={handleCodexApiKeyChange}

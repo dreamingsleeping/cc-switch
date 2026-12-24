@@ -18,6 +18,7 @@ export type WhatsNewItem = { type: WhatsNewItemType } & Record<
 
 export interface WhatsNewEntry {
   version: string;
+  releaseTag?: string;
   /** 空数组 = 这一版不弹窗（纯构建、CI 之类的版本） */
   items: WhatsNewItem[];
 }
@@ -95,6 +96,13 @@ export function changelogUrl(
 ): string {
   // 4.0.70 是首个使用 GitHub Releases 的润趣版本，旧上游摘要保留官网链接。
   if (version && compareVersions(version, "4.0.70") >= 0) {
+    const releaseTag = WHATS_NEW_ENTRIES.find((entry) => entry.version === version)?.releaseTag;
+    if (releaseTag && /^run7\.cc-v[0-9]+\.[0-9]+\.[0-9]+r[1-9][0-9]*$/.test(releaseTag)) {
+      return `https://github.com/dreamingsleeping/cc-switch/releases/tag/${releaseTag}`;
+    }
+    if (compareVersions(version, "4.0.83") >= 0) {
+      return "https://github.com/dreamingsleeping/cc-switch/releases/latest";
+    }
     const prefix = version === "4.0.76" ? "runqu-login" : "runqu";
     return `https://github.com/dreamingsleeping/cc-switch/releases/tag/${prefix}-v${version}`;
   }

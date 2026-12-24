@@ -12,8 +12,7 @@ const key = ["sdk-runtime-status"] as const;
 const entries = [
   { id: "qoder-cn", name: "Qoder 国内 SDK", app: "qoder" },
   { id: "qoder-global", name: "Qoder 国际 SDK", app: "qoder" },
-  { id: "codebuddy-cn", name: "CodeBuddy 国内 SDK", app: "codebuddy" },
-  { id: "codebuddy-global", name: "CodeBuddy 国际 SDK", app: "codebuddy" },
+  { id: "codebuddy-cn", name: "CodeBuddy SDK", app: "codebuddy" },
 ] as const;
 
 export function SdkRuntimePanel() {
@@ -45,7 +44,7 @@ export function SdkRuntimePanel() {
   return (
     <section aria-label={t("sdkRuntime.title", { defaultValue: "SDK 组件" })} className="mt-5">
       <div className="mb-2 flex items-center justify-between gap-3">
-        <h2 className="text-caption font-medium text-fg-2">{t("sdkRuntime.heading", { defaultValue: "SDK 组件 · 4" })}</h2>
+        <h2 className="text-caption font-medium text-fg-2">{t("sdkRuntime.title", { defaultValue: "SDK 组件" })} · {entries.length}</h2>
         <Button
           variant="neutral"
           size="compact"
@@ -80,7 +79,10 @@ export function SdkRuntimePanel() {
             (item) => item.id === id,
           );
           const canUpdate = Boolean(current && latest && isUpdateAvailable(current.version, latest.version));
-          const pending = Boolean(status.data?.pendingLoad && loaded && current && loaded.version !== current.version);
+          const loadedGlobal = app === "codebuddy" ? status.data?.loadedComponents?.find((item) => item.id === "codebuddy-global") : undefined;
+          const splitLoadedVersions = loadedGlobal && loaded && loadedGlobal.version !== loaded.version;
+          const pending = Boolean(status.data?.pendingLoad && current &&
+            ((loaded && loaded.version !== current.version) || (loadedGlobal && loadedGlobal.version !== current.version)));
           return (
             <div
               key={id}
@@ -93,7 +95,9 @@ export function SdkRuntimePanel() {
                 {current && (
                   <div className="mt-0.5 text-caption text-fg-2">
                     {t("sdkRuntime.cli", { defaultValue: "配套 CLI" })} {current.cliVersion}
-                    {pending && loaded
+                    {splitLoadedVersions
+                      ? ` · 当前运行 SDK（国内 ${loaded.version} / 国际 ${loadedGlobal.version}）`
+                      : pending && loaded
                       ? ` · 当前运行 SDK ${loaded.version}`
                       : ""}
                   </div>
@@ -136,7 +140,7 @@ export function SdkRuntimePanel() {
         })}
       </div>
       <p className="mt-2 text-caption text-fg-3">
-        {t("sdkRuntime.footer", { defaultValue: "四项分别检查官方 SDK 版本；只更新所选条目，保留账号与聊天，不自动重启网关。" })}
+        {t("sdkRuntime.updateScope", { defaultValue: "Qoder 国内与国际分别更新。CodeBuddy 更新一次，两区在下次启动网关时使用同一份 SDK。" })}
       </p>
     </section>
   );

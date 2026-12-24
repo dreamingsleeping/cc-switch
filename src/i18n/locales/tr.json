@@ -6047,7 +6047,7 @@
   "run7Edition": {
     "title": "CC Switch (run7.cc edition)",
     "subtitle": "(run7.cc edition)",
-    "baseline": "Upstream {{version}} · run7.cc r{{revision}}"
+    "baseline": "{{version}}r{{revision}}"
   },
   "codebuddySdk": {
     "region": "SDK sign-in region",

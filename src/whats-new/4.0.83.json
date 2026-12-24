@@ -1,0 +1,20 @@
+{
+  "version": "4.0.83",
+  "releaseTag": "run7.cc-v4.0.61r2",
+  "items": [
+    {
+      "type": "fix",
+      "zh": "编辑 CodeBuddy 订阅供应商时只显示同地区账号。选择已授权账号后自动检查并加载它的网关连接。",
+      "zh-TW": "編輯 CodeBuddy 訂閱供應商時只顯示同地區帳號。選擇已授權帳號後自動檢查並載入其閘道連線。",
+      "en": "CodeBuddy provider editing keeps accounts in the provider's region and automatically loads the gateway route for the selected authorized account.",
+      "ja": "CodeBuddy プロバイダーの編集では同じ地域のアカウントのみを表示し、選択した認証済みアカウントのゲートウェイを読み込みます。"
+    },
+    {
+      "type": "improve",
+      "zh": "CodeBuddy 国内与国际共用一次 SDK 更新，地区账号仍独立。Qoder 国内与国际继续分别更新。",
+      "zh-TW": "CodeBuddy 國內與國際共用一次 SDK 更新，地區帳號仍獨立。Qoder 國內與國際繼續分別更新。",
+      "en": "Update the shared CodeBuddy SDK once for both regions. Qoder SDK updates remain separate, and regional accounts keep their own authorization.",
+      "ja": "CodeBuddy の SDK 更新は両地域で共用します。地域別の認証は維持し、Qoder の SDK は引き続き個別に更新します。"
+    }
+  ]
+}

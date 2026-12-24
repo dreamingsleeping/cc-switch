@@ -369,6 +369,7 @@ mod tests {
     fn updates_accept_own_github_assets_and_legacy_gitlab_only() {
         for url in [
             "https://github.com/dreamingsleeping/cc-switch/releases/download/runqu-v4.0.70/installer.msi",
+            "https://github.com/dreamingsleeping/cc-switch/releases/download/run7.cc-v4.0.61r2/CC-Switch_4.0.83_x64_en-US.msi",
             "https://run7station.tailbbc31d.ts.net:24443/api/v4/projects/309/packages/generic/ccswitch-custom/4.0.70/installer.msi",
         ] {
             assert!(allowed_update_download(&url.parse().unwrap()), "{url}");

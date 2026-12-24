@@ -8,6 +8,8 @@ import {
 import type { ProviderCategory, ProviderMeta } from "@/types";
 import type { AppMode } from "@/types/proxy";
 import { createTestQueryClient } from "../utils/testQueryClient";
+import { http, HttpResponse } from "msw";
+import { server } from "../msw/server";
 
 const settingsState = vi.hoisted(() => ({ enableStackMode: true }));
 
@@ -58,6 +60,36 @@ const CLAUDE_ENV = {
 
 const CODEX_CONFIG =
   'model_provider = "custom"\nmodel = "m-1"\n\n[model_providers.custom]\nname = "custom"\nbase_url = "https://relay.example/v1"\nexperimental_bearer_token = "sk-test"\n';
+
+it("重新编辑已保存的国际 SDK 供应商时，从保存的网关路由恢复地区", async () => {
+  const internationalId = `cb-global-${"a".repeat(32)}`;
+  const domesticId = `cb-cn-${"b".repeat(32)}`;
+  const account = {
+    userId: "fixture", userNickname: "", authenticatedAt: 1700000000,
+    regionVerified: true, sdkReady: true, source: "sdk",
+  };
+  server.use(http.post("http://tauri.local/codebuddy_sdk_list_accounts", () => HttpResponse.json([
+    { ...account, id: internationalId, region: "global", userName: "国际测试账号" },
+    { ...account, id: domesticId, region: "cn", userName: "国内测试账号" },
+  ])));
+  render(
+    <QueryClientProvider client={createTestQueryClient()}>
+      <ProviderForm appId="codex" onSubmit={vi.fn()} onCancel={vi.fn()} submitLabel="save-provider" modeView="stack"
+        initialData={{
+          name: "用户改过的名称", category: "third_party",
+          meta: { providerType: "codebuddy_sdk", authBinding: {
+            source: "managed_account", authProvider: "codebuddy_sdk", accountId: internationalId,
+          } },
+          settingsConfig: { auth: {}, config: CODEX_CONFIG.replace("https://relay.example/v1", `http://127.0.0.1:8090/accounts/${internationalId}/v1`) },
+        }}
+      />
+    </QueryClientProvider>,
+  );
+  expect(await screen.findByRole("option", { name: /国际测试账号/ })).toBeInTheDocument();
+  expect(screen.queryByRole("option", { name: /国内测试账号/ })).not.toBeInTheDocument();
+  expect(screen.getByLabelText("SDK 登录地区")).toHaveValue("global");
+  expect(screen.getByLabelText("SDK 登录地区")).toBeDisabled();
+});
 
 function renderForm(
   appId: "claude" | "codex",

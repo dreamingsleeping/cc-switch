@@ -6037,6 +6037,7 @@
     "available": "Available version",
     "pending": "Updated; pending load",
     "update": "Update SDK",
+    "updateScope": "Update the two Qoder SDKs separately. Both CodeBuddy regions use the same SDK installation on the next gateway start.",
     "footer": "Check each official SDK independently. Update only the selected entry; keep accounts and chats without restarting the gateway."
   },
   "workbuddyEdition": {
@@ -6047,7 +6048,7 @@
   "run7Edition": {
     "title": "CC Switch (run7.cc edition)",
     "subtitle": "(run7.cc edition)",
-    "baseline": "Upstream {{version}} · run7.cc r{{revision}}"
+    "baseline": "{{version}}r{{revision}}"
   },
   "codebuddySdk": {
     "region": "SDK sign-in region",

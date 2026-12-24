@@ -6047,7 +6047,7 @@
   "run7Edition": {
     "title": "CC Switch (润趣特别版 · run7.cc)",
     "subtitle": "(润趣特别版 · run7.cc)",
-    "baseline": "官方 {{version}} · 润趣 r{{revision}}"
+    "baseline": "{{version}}r{{revision}}"
   },
   "codebuddySdk": {
     "region": "SDK 登录地区",

@@ -78,12 +78,14 @@ export const CodeBuddySdkAuthSection: React.FC<
     && (!fixedRegion || (account.region === fixedRegion
       && (account.regionVerified || account.source === "workbuddy"))));
   const pendingAccount = accounts.find((account) => account.id === pendingAccountId);
+  const selectedAccount = accounts.find((account) => account.id === selectedAccountId && account.sdkReady);
   const busy = starting || pollingState === "polling";
   const gatewayControl = accounts.some((account) => account.sdkReady) ? (
     <div className="space-y-2 text-xs text-fg-2">
       <p>{t("codebuddySdk.gatewayHint", { defaultValue: "登录与删除账号只保存配置。请先结束现有请求，再加载账号并获取模型目录。" })}</p>
-      <Button type="button" variant="outline" size="compact" disabled={busy || reloadingGateway}
-        onClick={() => void reloadGateway()}>
+      <Button type="button" variant="outline" size="compact"
+        disabled={busy || reloadingGateway || (resolvedMode === "select" && !selectedAccount)}
+        onClick={() => void reloadGateway(selectedAccount?.id)}>
         {reloadingGateway ? "正在重启网关…" : "加载账号（重启网关）"}
       </Button>
     </div>
@@ -242,13 +244,13 @@ export const CodeBuddySdkAuthSection: React.FC<
       {accounts.length > 0 ? (
         <select
           aria-label={t("codebuddySdk.account", { defaultValue: "选择 SDK 账号" })}
-          value={pendingAccount?.id ?? (accounts.some((account) => account.id === selectedAccountId && account.sdkReady) ? selectedAccountId ?? "" : "")}
-          disabled={busy}
+          value={pendingAccount?.id ?? selectedAccount?.id ?? ""}
+          disabled={busy || reloadingGateway}
           onChange={(event) => {
             const account = accounts.find((item) => item.id === event.target.value);
             setPendingAccountId(account && !account.sdkReady ? account.id : null);
             onAccountSelect?.(account?.sdkReady ? account.id : null);
-            if (account?.sdkReady && account.id !== selectedAccountId) void reloadGateway();
+            if (account?.sdkReady) void reloadGateway(account.id, false);
           }}
           className="h-9 w-full rounded border border-border bg-surface px-2 text-sm text-fg-1"
         >

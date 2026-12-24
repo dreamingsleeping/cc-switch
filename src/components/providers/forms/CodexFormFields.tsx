@@ -75,6 +75,7 @@ import {
 } from "./shared/ReasoningLevelsPicker";
 import { XaiOAuthSection } from "./XaiOAuthSection";
 import { CodeBuddySdkAuthSection } from "./CodeBuddySdkAuthSection";
+import { codeBuddySdkApi } from "@/lib/api/codebuddySdk";
 import {
   copilotGetModels,
   copilotGetModelsForAccount,
@@ -562,6 +563,7 @@ export function CodexFormFields({
     isXaiOauthPreset,
     isXaiOauthAuthenticated,
     selectedXaiAccountId,
+    selectedCodeBuddySdkAccountId,
   ]);
   // 思考能力随 Chat 格式显示（仅 Chat Completions 转换路径用得上）；模型映射常驻
   //（填了才生成 catalog）。两者都已与「路由接管」概念解耦。
@@ -767,12 +769,7 @@ export function CodexFormFields({
         toast.error("请先选择已完成 SDK 网页授权的账号");
         return;
       }
-      runModelFetch(async () => {
-        const key = await invoke<string>("get_qoder_gateway_local_key");
-        const base = `http://127.0.0.1:8090/accounts/${account}/v1`;
-        const models = await fetchModelsForConfig(base, key, false, `${base}/models`);
-        return models;
-      }, receiveFetchedModels, "[CodeBuddy SDK] Model catalog request failed");
+      runModelFetch(() => codeBuddySdkApi.listModels(account), receiveFetchedModels, "[CodeBuddy SDK] Model catalog request failed");
       return;
     }
     if (isCopilotPreset) {

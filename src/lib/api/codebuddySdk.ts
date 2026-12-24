@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { fetchModelsForConfig } from "./model-fetch";
 
 export type CodeBuddySdkRegion = "cn" | "global";
 
@@ -37,4 +38,12 @@ export const codeBuddySdkApi = {
       accountId,
     }),
   restartGateway: () => invoke("restart_qoder_gateway"),
+  listModels: async (accountId: string) => {
+    if (!/^cb-(cn|global)-[a-f0-9]{32}$/.test(accountId)) {
+      throw new Error("CodeBuddy SDK 账号标识无效");
+    }
+    const key = await invoke<string>("get_qoder_gateway_local_key");
+    const base = `http://127.0.0.1:8090/accounts/${accountId}/v1`;
+    return fetchModelsForConfig(base, key, false, `${base}/models`);
+  },
 };

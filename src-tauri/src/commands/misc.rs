@@ -102,6 +102,9 @@ fn portable_release_url(version: &str) -> Option<String> {
         return None;
     }
     let parsed = semver::Version::parse(version).ok()?;
+    if parsed >= semver::Version::new(4, 0, 83) {
+        return Some("https://github.com/dreamingsleeping/cc-switch/releases/latest".into());
+    }
     let prefix = if parsed == semver::Version::new(4, 0, 76) {
         "runqu-login"
     } else {
@@ -3743,7 +3746,7 @@ mod tests {
         );
         assert_eq!(
             portable_release_url("v4.1.0-beta.1").as_deref(),
-            Some("https://github.com/dreamingsleeping/cc-switch/releases/tag/runqu-v4.1.0-beta.1")
+            Some("https://github.com/dreamingsleeping/cc-switch/releases/latest")
         );
         for bad in ["", "v", "latest", "4.0/../x", "4.0.0?x=1"] {
             assert!(portable_release_url(bad).is_none(), "{bad}");

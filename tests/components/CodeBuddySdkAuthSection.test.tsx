@@ -1,16 +1,22 @@
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
+import {useState} from 'react';
 import {cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {CodeBuddySdkAuthSection} from '@/components/providers/forms/CodeBuddySdkAuthSection';
-const api=vi.hoisted(()=>({listAccounts:vi.fn(),startLogin:vi.fn(),pollLogin:vi.fn(),cancelLogin:vi.fn(),removeAccount:vi.fn(),restartGateway:vi.fn(),openExternal:vi.fn()}));
+const api=vi.hoisted(()=>({listAccounts:vi.fn(),listModels:vi.fn(),startLogin:vi.fn(),pollLogin:vi.fn(),cancelLogin:vi.fn(),removeAccount:vi.fn(),restartGateway:vi.fn(),openExternal:vi.fn()}));
 vi.mock('@/lib/api',()=>({codeBuddySdkApi:api,settingsApi:{openExternal:api.openExternal}}));
 const cn={id:'cb-cn-'+'1'.repeat(32),region:'cn',userId:'same-user',userName:'国内账号',userNickname:'',authenticatedAt:1700000000,regionVerified:true,sdkReady:true,source:'sdk'};
 const global={...cn,id:'cb-global-'+'1'.repeat(32),region:'global',userName:'国际账号'};
-beforeEach(()=>{Object.values(api).forEach(fn=>fn.mockReset());api.listAccounts.mockResolvedValue([cn,global]);api.startLogin.mockResolvedValue('official-flow');api.cancelLogin.mockResolvedValue(undefined);api.restartGateway.mockResolvedValue(undefined);api.openExternal.mockResolvedValue(undefined);});
+beforeEach(()=>{Object.values(api).forEach(fn=>fn.mockReset());api.listAccounts.mockResolvedValue([cn,global]);api.listModels.mockResolvedValue([{id:'fixture'}]);api.startLogin.mockResolvedValue('official-flow');api.cancelLogin.mockResolvedValue(undefined);api.restartGateway.mockResolvedValue(undefined);api.openExternal.mockResolvedValue(undefined);});
 afterEach(cleanup);
 function mount(select=vi.fn(), fixedRegion?: "cn" | "global"){
  const client=new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}});
- render(<QueryClientProvider client={client}><CodeBuddySdkAuthSection mode="select" fixedRegion={fixedRegion} onAccountSelect={select}/></QueryClientProvider>);
+ function Form() {
+  const [accountId, setAccountId] = useState<string | null>(null);
+  return <CodeBuddySdkAuthSection mode="select" fixedRegion={fixedRegion} selectedAccountId={accountId}
+   onAccountSelect={id => { setAccountId(id); select(id); }}/>
+ }
+ render(<QueryClientProvider client={client}><Form/></QueryClientProvider>);
  return select;
 }
 it('同一用户的国内国际账号分别绑定，国内入口打开官方网页，取消走原流程',async()=>{
@@ -85,10 +91,31 @@ it('国际授权网址可见，自动打开失败仍保留官方地址和复制�
  expect(screen.getByRole('button',{name:'复制登录链接'})).toBeEnabled();
 });
 
-it('用户选择已授权国际账号时自动加载一次，刷新列表不重复重启',async()=>{
+it('选择已授权账号会核对其模型目录，已经加载的账号不重启网关', async () => {
  const select=mount(vi.fn(),'global');
  await screen.findByRole('option',{name:/国际.*国际账号/});
  fireEvent.change(screen.getByLabelText('选择 SDK 账号'),{target:{value:global.id}});
- await waitFor(()=>expect(api.restartGateway).toHaveBeenCalledTimes(1));
+ await waitFor(() => expect(api.listModels).toHaveBeenCalledWith(global.id));
+ expect(api.restartGateway).not.toHaveBeenCalled();
  expect(select).toHaveBeenCalledWith(global.id);
+});
+
+it('未加载的已授权账号只重启一次，随后核对同一账号的目录', async () => {
+ api.listModels.mockRejectedValueOnce('HTTP 404: QODER_SDK_GATEWAY_ACCOUNT_UNAVAILABLE');
+ mount(vi.fn(), 'global');
+ await screen.findByRole('option', {name: /国际.*国际账号/});
+ fireEvent.change(screen.getByLabelText('选择 SDK 账号'), {target: {value: global.id}});
+ await waitFor(()=>expect(api.restartGateway).toHaveBeenCalledTimes(1));
+ await waitFor(() => expect(api.listModels.mock.calls).toEqual([[global.id], [global.id]]));
+});
+
+it('所选国际账号授权失效时保留错误，不重启网关或改选国内账号', async () => {
+ api.listModels.mockRejectedValueOnce('HTTP 401: CODEBUDDY_AUTH_REQUIRED');
+ const select = mount(vi.fn(), 'global');
+ await screen.findByRole('option', {name: /国际.*国际账号/});
+ fireEvent.change(screen.getByLabelText('选择 SDK 账号'), {target: {value: global.id}});
+ await waitFor(() => expect(api.listModels).toHaveBeenCalledWith(global.id));
+ await waitFor(() => expect(screen.getByLabelText('选择 SDK 账号')).toBeEnabled());
+ expect(api.restartGateway).not.toHaveBeenCalled();
+ expect(select.mock.calls).toEqual([[global.id]]);
 });

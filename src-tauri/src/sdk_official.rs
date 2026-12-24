@@ -20,6 +20,7 @@ pub const PACKAGES: [(&str, &str); 4] = [
 ];
 static LATEST: tokio::sync::Mutex<Vec<OfficialVersion>> = tokio::sync::Mutex::const_new(Vec::new());
 static INSTALL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+const CODEBUDDY_IDS: [&str; 2] = ["codebuddy-cn", "codebuddy-global"];
 
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -36,6 +37,27 @@ pub struct OfficialVersion {
 struct Selections {
     schema: String,
     installations: BTreeMap<String, Value>,
+}
+
+impl Selections {
+    fn share_codebuddy_installation(&mut self) {
+        let record = CODEBUDDY_IDS
+            .into_iter()
+            .filter_map(|id| {
+                let record = self.installations.get(id)?;
+                let version = semver::Version::parse(record["version"].as_str()?).ok()?;
+                Some((version, record))
+            })
+            .max_by(|(left, _), (right, _)| left.cmp(right))
+            .map(|(_, record)| record.clone());
+        if let Some(record) = record {
+            for id in CODEBUDDY_IDS {
+                let mut alias = record.clone();
+                alias["id"] = Value::String(id.into());
+                self.installations.insert(id.into(), alias);
+            }
+        }
+    }
 }
 
 pub fn newer(latest: &str, current: &str) -> bool {
@@ -63,7 +85,7 @@ fn read_selections(dir: &Path) -> Result<Selections, String> {
             ..Default::default()
         });
     }
-    let state: Selections =
+    let mut state: Selections =
         serde_json::from_slice(&std::fs::read(file).map_err(|e| e.to_string())?)
             .map_err(|e| e.to_string())?;
     if state.schema != "ccswitch-official-sdks/v1" {
@@ -84,6 +106,8 @@ fn read_selections(dir: &Path) -> Result<Selections, String> {
             return Err("官方 SDK 安装身份无效".into());
         }
     }
+    // Keep regional runtime IDs, but use one official package directory for both.
+    state.share_codebuddy_installation();
     Ok(state)
 }
 
@@ -296,6 +320,9 @@ pub async fn install(
     }
     let mut state = read_selections(&dir)?;
     state.installations.insert(id.into(), record);
+    if CODEBUDDY_IDS.contains(&id) {
+        state.share_codebuddy_installation();
+    }
     let mut file = tempfile::NamedTempFile::new_in(&dir).map_err(|e| e.to_string())?;
     std::io::Write::write_all(
         &mut file,
@@ -310,6 +337,48 @@ pub async fn install(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn shared_codebuddy_reuses_newest_legacy_installation_in_both_regions() {
+        let dir = tempfile::tempdir().unwrap();
+        let catalog = serde_json::json!({
+            "schema": "ccswitch-official-sdks/v1",
+            "installations": {
+                "codebuddy-cn": {"id": "codebuddy-cn", "packageName": "@tencent-ai/agent-sdk",
+                    "directory": "a".repeat(32), "version": "0.3.321", "cliVersion": "2.191.9"},
+                "codebuddy-global": {"id": "codebuddy-global", "packageName": "@tencent-ai/agent-sdk",
+                    "directory": "b".repeat(32), "version": "0.3.318", "cliVersion": "2.191.6"},
+            }
+        });
+        let selected = dir.path().join("selected.json");
+        std::fs::write(&selected, serde_json::to_vec(&catalog).unwrap()).unwrap();
+        let mut state = read_selections(dir.path()).unwrap();
+        for id in CODEBUDDY_IDS {
+            let record = &state.installations[id];
+            assert_eq!(record["id"], id);
+            assert_eq!(record["directory"], "a".repeat(32));
+            assert_eq!(record["version"], "0.3.321");
+        }
+        assert_eq!(std::fs::read(&selected).unwrap(), serde_json::to_vec(&catalog).unwrap());
+
+        let mut one_region = catalog.clone();
+        one_region["installations"].as_object_mut().unwrap().remove("codebuddy-global");
+        std::fs::write(&selected, serde_json::to_vec(&one_region).unwrap()).unwrap();
+        let one_region_state = read_selections(dir.path()).unwrap();
+        assert_eq!(one_region_state.installations, state.installations);
+
+        let mut next = state.installations["codebuddy-global"].clone();
+        next["version"] = "0.3.322".into();
+        next["directory"] = "c".repeat(32).into();
+        state.installations.insert("codebuddy-global".into(), next);
+        state.share_codebuddy_installation();
+        assert_eq!(state.installations["codebuddy-cn"]["version"], "0.3.322");
+        assert_eq!(state.installations["codebuddy-cn"]["directory"], "c".repeat(32));
+
+        state.installations.get_mut("codebuddy-cn").unwrap()["version"] = Value::Null;
+        state.share_codebuddy_installation();
+        assert_eq!(state.installations["codebuddy-cn"]["version"], "0.3.322");
+    }
+
     #[test]
     fn official_versions_are_independent_of_compatibility_bundle_generation() {
         assert!(newer("0.3.319", "0.3.318"));

@@ -6037,6 +6037,7 @@
     "available": "可更新至",
     "pending": "已更新，待加载",
     "update": "更新 SDK",
+    "updateScope": "Qoder 国内与国际分别更新。CodeBuddy 更新一次，两区在下次启动网关时使用同一份 SDK。",
     "footer": "四项分别检查官方 SDK 版本；只更新所选条目，保留账号与聊天，不自动重启网关。"
   },
   "workbuddyEdition": {
@@ -6047,7 +6048,7 @@
   "run7Edition": {
     "title": "CC Switch (润趣特别版 · run7.cc)",
     "subtitle": "(润趣特别版 · run7.cc)",
-    "baseline": "官方 {{version}} · 润趣 r{{revision}}"
+    "baseline": "{{version}}r{{revision}}"
   },
   "codebuddySdk": {
     "region": "SDK 登录地区",
