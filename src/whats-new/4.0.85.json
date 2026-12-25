@@ -1,0 +1,13 @@
+{
+  "version": "4.0.85",
+  "releaseTag": "run7.cc-v4.0.61r4",
+  "items": [
+    {
+      "type": "fix",
+      "zh": "国内 Qoder 账号启动失败时，只对该账号返回具体错误。可用的 WorkBuddy / CodeBuddy 账号仍能通过 SDK 网关调用模型。",
+      "zh-TW": "國內 Qoder 帳號啟動失敗時，只對該帳號傳回具體錯誤。可用的 WorkBuddy / CodeBuddy 帳號仍可透過 SDK 閘道呼叫模型。",
+      "en": "Qoder account startup failures report an error for the affected account. Available WorkBuddy / CodeBuddy accounts can still use the SDK gateway.",
+      "ja": "Qoder アカウントの起動に失敗した場合は、該当アカウントにエラーを返します。利用可能な WorkBuddy / CodeBuddy アカウントは SDK ゲートウェイを引き続き利用できます。"
+    }
+  ]
+}
