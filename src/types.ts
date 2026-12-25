@@ -314,6 +314,7 @@ export type CodexToolMode = "direct" | "code_mode_only";
 export interface CodexCatalogModel {
   model: string;
   displayName?: string;
+  subscriptionMultiplier?: number;
   contextWindow?: string | number;
   fast?: boolean;
   lite?: boolean;

@@ -540,6 +540,28 @@ pub fn display_name(model: &str, provider_name: &str) -> String {
     format!("{model}（{provider_name}）")
 }
 
+pub(crate) fn codex_sdk_display_name(
+    name: &str,
+    provider_name: &str,
+    model_id: &str,
+    multiplier: Option<f64>,
+) -> String {
+    let Some(label) = [
+        ("qoder-cn-", "Qoder 国内"),
+        ("qoder-global-", "Qoder 国际"),
+        ("codebuddy-cn-", "CodeBuddy 国内"),
+        ("codebuddy-global-", "CodeBuddy 国际"),
+    ]
+    .into_iter()
+    .find_map(|(prefix, label)| model_id.starts_with(prefix).then_some(label)) else {
+        return display_name(name, provider_name);
+    };
+    match multiplier.filter(|rate| rate.is_finite() && *rate >= 0.0) {
+        Some(rate) => format!("{name} {rate:.2}×（{label}）"),
+        None => display_name(name, label),
+    }
+}
+
 /// Codex Stack 模型的说明：`<上游模型名> · <窗口>`。显示名可以是用户自己起的，id 又带着
 /// 前缀，上游真正的模型名只有这里看得到；供应商名已经在显示名里，不再重复。窗口未知
 /// （`0`）时只写模型名。
@@ -1865,6 +1887,15 @@ mod tests {
 
     #[test]
     fn qoder_sdk_member_uses_the_stack_prefix_and_restores_the_original_model_id() {
+        for (id, rate, expected) in [
+            ("qoder-cn-a", Some(0.0), "Flash 0.00×（Qoder 国内）"),
+            ("qoder-global-a", Some(0.53), "Flash 0.53×（Qoder 国际）"),
+            ("codebuddy-cn-a", Some(1.33), "Flash 1.33×（CodeBuddy 国内）"),
+            ("codebuddy-global-a", None, "Flash（CodeBuddy 国际）"),
+            ("other-a", Some(1.0), "Flash（Custom provider）"),
+        ] {
+            assert_eq!(codex_sdk_display_name("Flash", "Custom provider", id, rate), expected);
+        }
         let mut qoder = provider(
             "qoder-sdk",
             "Qoder Official SDK（订阅）",

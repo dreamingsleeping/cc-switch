@@ -188,7 +188,11 @@ it.each(["qoder", "workbuddy"] as const)("shows %s rates beside configured model
   expect(calls.invoke).toHaveBeenCalledWith("fetch_models_for_config", expect.objectContaining({
     baseUrl: codexBaseUrl, modelsUrl: `${codexBaseUrl}/models`, startManagedGateway: false,
   }));
-  expect(onCatalogModelsChange).not.toHaveBeenCalled();
+  await waitFor(() => expect(onCatalogModelsChange).toHaveBeenLastCalledWith([
+    expect.objectContaining({ ...models[0], subscriptionMultiplier: 1.25 }),
+    expect.objectContaining({ ...models[1], subscriptionMultiplier: 0 }),
+    expect.objectContaining(models[2]),
+  ]));
 });
 
 it("does not show a previous WorkBuddy account's rate after changing accounts", async () => {

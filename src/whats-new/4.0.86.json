@@ -1,0 +1,34 @@
+{
+  "version": "4.0.86",
+  "releaseTag": "run7.cc-v4.0.61r5",
+  "items": [
+    {
+      "type": "fix",
+      "zh": "修复 WorkBuddy / CodeBuddy 网关拒绝 Codex 新版自动压缩的问题。压缩成功后可以在原对话继续。",
+      "zh-TW": "修復 WorkBuddy / CodeBuddy 閘道拒絕 Codex 新版自動壓縮的問題。壓縮成功後可在原對話繼續。",
+      "en": "Fix the WorkBuddy / CodeBuddy gateway rejecting Codex V2 automatic compaction so the conversation can continue after compaction.",
+      "ja": "WorkBuddy / CodeBuddy ゲートウェイで Codex の V2 自動要約を受け付け、要約後も元の会話を続けられるようにしました。"
+    },
+    {
+      "type": "fix",
+      "zh": "国内和国际 WorkBuddy / CodeBuddy 模型默认使用 Code Mode，已有的直接调用选择继续生效。国内旧 SDK 账号会提示重新走官方授权。",
+      "zh-TW": "國內和國際 WorkBuddy / CodeBuddy 模型預設使用 Code Mode，已有的直接呼叫選擇繼續生效。國內舊 SDK 帳號會提示重新走官方授權。",
+      "en": "WorkBuddy / CodeBuddy models default to Code Mode in both regions. Explicit Direct settings are preserved, and older domestic SDK accounts are prompted to reauthorize.",
+      "ja": "WorkBuddy / CodeBuddy の既定を両地域で Code Mode にしました。直接呼び出しの設定は保持され、旧国内 SDK アカウントには再認証をご案内します。"
+    },
+    {
+      "type": "fix",
+      "zh": "Codex 聚合模型菜单简写 Qoder 和 CodeBuddy 的地区标签，已知倍率直接显示在模型名后。",
+      "zh-TW": "Codex 聚合模型選單簡寫 Qoder 和 CodeBuddy 的地區標籤，已知倍率直接顯示在模型名稱後。",
+      "en": "The Codex Stack model picker shows known multipliers beside model names and uses compact region labels for Qoder and CodeBuddy.",
+      "ja": "Codex の集約モデル選択で、モデル名の横に既知の倍率を表示し、Qoder と CodeBuddy の地域ラベルを短くしました。"
+    },
+    {
+      "type": "fix",
+      "zh": "修复 Windows 上 CodeBuddy 请求结束后可能残留后台进程的问题。",
+      "zh-TW": "修復 Windows 上 CodeBuddy 請求結束後可能殘留背景程序的問題。",
+      "en": "Fix lingering CodeBuddy background processes after requests finish on Windows.",
+      "ja": "Windows で CodeBuddy のリクエスト終了後にバックグラウンドプロセスが残る問題を修正しました。"
+    }
+  ]
+}

@@ -293,6 +293,7 @@ function createCatalogRow(seed?: Partial<CodexCatalogModel>): CodexCatalogRow {
     rowId: crypto.randomUUID(),
     model: seed?.model ?? "",
     displayName: seed?.displayName ?? "",
+    ...(seed?.subscriptionMultiplier !== undefined ? { subscriptionMultiplier: seed.subscriptionMultiplier } : {}),
     contextWindow: seed?.contextWindow ?? "",
     ...(typeof seed?.fast === "boolean" ? { fast: seed.fast } : {}),
     ...(typeof seed?.lite === "boolean" ? { lite: seed.lite } : {}),
@@ -323,7 +324,7 @@ function withCatalogRowModel<T extends CodexCatalogModel>(
   model: string,
 ): T {
   if (model.trim() === row.model.trim()) return { ...row, model };
-  const { inputModalities: _previousModel, ...rest } = row;
+  const { inputModalities: _previousModel, subscriptionMultiplier: _previousMultiplier, ...rest } = row;
   return { ...rest, model } as T;
 }
 
@@ -428,6 +429,7 @@ function catalogRowsMatchModels(
     return (
       row.model === (incoming.model ?? "") &&
       (row.displayName ?? "") === (incoming.displayName ?? "") &&
+      row.subscriptionMultiplier === incoming.subscriptionMultiplier &&
       String(row.contextWindow ?? "") ===
         String(incoming.contextWindow ?? "") &&
       (row.fast ?? null) === (incoming.fast ?? null) &&
@@ -723,14 +725,20 @@ export function CodexFormFields({
   // 注意：依赖数组不包含 catalogModels，避免父→子更新触发子→父回调形成循环。
   useEffect(() => {
     if (!onCatalogModelsChange) return;
-    const next: CodexCatalogModel[] = catalogRows.map(
-      ({ rowId: _rowId, ...rest }) => rest,
-    );
+    const liveCatalog = subscriptionCatalog?.endpoint === subscriptionCatalogUrl
+      ? subscriptionCatalog?.models : undefined;
+    const next: CodexCatalogModel[] = catalogRows.map(({ rowId: _rowId, ...rest }) => {
+      const model = liveCatalog?.find((item) => item.id === rest.model.trim());
+      if (!model) return rest;
+      const rate = model.qoderCatalogMetadata?.multiplier;
+      return { ...rest, subscriptionMultiplier: typeof rate === "number" && Number.isFinite(rate) && rate >= 0
+        ? rate : undefined };
+    });
     // 只有当数据真的变化时才通知父组件
-    if (catalogRowsMatchModels(catalogRows, lastSentModelsRef.current)) return;
+    if (catalogRowsMatchModels(next, lastSentModelsRef.current)) return;
     lastSentModelsRef.current = next;
     onCatalogModelsChange(next);
-  }, [catalogRows, onCatalogModelsChange]);
+  }, [catalogRows, onCatalogModelsChange, subscriptionCatalog, subscriptionCatalogUrl]);
 
   // `model` 比列表晚到（编辑加载时父组件先给列表、再从 TOML 读出 `model`）：在当前行上把它
   // 挪到第一行，行 id 不变，也不回传父组件。编辑中 `model` 只会跟着第一行变，这里不会动。
@@ -1202,6 +1210,8 @@ export function CodexFormFields({
         const metadata = model?.qoderCatalogMetadata;
         if (!metadata) return named;
         const filled = fillCodexCatalogModel(named, metadata, CODEX_REASONING_LEVELS);
+        const rate = metadata.multiplier;
+        filled.subscriptionMultiplier = typeof rate === "number" && Number.isFinite(rate) && rate >= 0 ? rate : undefined;
         const effort = metadata.defaultReasoningLevel;
         if (!filled.defaultReasoningLevel && effort && filled.reasoningLevels?.includes(effort)) {
           filled.defaultReasoningLevel = effort;
@@ -2247,7 +2257,9 @@ export function CodexFormFields({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value={TIER_DEFAULT}>
-              {t("codexConfig.toolModeDefault", { defaultValue: "默认" })}
+              {isCodeBuddySdkPreset
+                ? t("codexConfig.toolModeDefaultCode", { defaultValue: "默认（Code Mode）" })
+                : t("codexConfig.toolModeDefault", { defaultValue: "默认" })}
             </SelectItem>
             <SelectItem value="direct">
               {t("codexConfig.toolModeDirect", { defaultValue: "直接调用" })}

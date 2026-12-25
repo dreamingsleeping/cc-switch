@@ -78,6 +78,9 @@ export const CodeBuddySdkAuthSection: React.FC<
     && (!fixedRegion || (account.region === fixedRegion
       && (account.regionVerified || account.source === "workbuddy"))));
   const pendingAccount = accounts.find((account) => account.id === pendingAccountId);
+  const hasLegacyDomesticAccount = fixedRegion === "cn" && allAccounts.some((account) =>
+    account.region === "cn" && account.id.startsWith("cb-cn-")
+    && account.source === "sdk" && !account.regionVerified);
   const selectedAccount = accounts.find((account) => account.id === selectedAccountId && account.sdkReady);
   const busy = starting || pollingState === "polling";
   const gatewayControl = accounts.some((account) => account.sdkReady) ? (
@@ -269,6 +272,10 @@ export const CodeBuddySdkAuthSection: React.FC<
 
       {pendingAccount && !pendingAccount.sdkReady && (
         <p className="m-0 text-xs text-fg-2">{t("codebuddySdk.pendingAccountHint", { defaultValue: "此账号已在 WorkBuddy 授权中心收录，无需在 WorkBuddy 页面点击添加。首次用于 SDK，请完成该地区的官方网页授权。" })}</p>
+      )}
+
+      {hasLegacyDomesticAccount && (
+        <p className="m-0 text-xs text-fg-2">{t("codebuddySdk.domesticReauthHint", { defaultValue: "检测到旧的国内 SDK 账号登记。请使用国内官方 SDK 重新授权，再加载账号获取模型。" })}</p>
       )}
 
       <div className="flex flex-wrap items-center gap-2">

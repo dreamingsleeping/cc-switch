@@ -297,6 +297,8 @@ export const normalizeCodexCatalogModelsForSave = (
     normalized.push({
       model,
       ...(displayName ? { displayName } : {}),
+      ...(typeof item.subscriptionMultiplier === "number" && Number.isFinite(item.subscriptionMultiplier)
+        && item.subscriptionMultiplier >= 0 ? { subscriptionMultiplier: item.subscriptionMultiplier } : {}),
       ...(contextWindow && contextWindow > 0 ? { contextWindow } : {}),
       ...(typeof item.fast === "boolean" ? { fast: item.fast } : {}),
       ...(typeof item.lite === "boolean" ? { lite: item.lite } : {}),

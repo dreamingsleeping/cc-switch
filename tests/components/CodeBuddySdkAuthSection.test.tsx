@@ -68,6 +68,22 @@ it('国际入口隐藏旧版未核实地区的SDK登记及国内账号，不清�
  expect(api.removeAccount).not.toHaveBeenCalled();
 });
 
+it('国内旧 SDK 登记提示重新授权，授权完成后只加载国内账号目录', async () => {
+ const legacy = {...cn,regionVerified:false,sdkReady:false};
+ api.listAccounts.mockResolvedValueOnce([legacy,global]).mockResolvedValue([cn,global]);
+ api.pollLogin.mockResolvedValue({complete:true,accountId:cn.id});
+ const select=mount(vi.fn(),'cn');
+ expect(await screen.findByText(/检测到旧的国内 SDK 账号登记/)).toBeInTheDocument();
+ expect(screen.queryByRole('option',{name:/国内账号|国际账号/})).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'使用官方 SDK 登录'}));
+ await waitFor(()=>expect(api.startLogin).toHaveBeenCalledWith('cn'));
+ await waitFor(()=>expect(select).toHaveBeenCalledWith(cn.id));
+ expect(select).not.toHaveBeenCalledWith(global.id);
+ fireEvent.click(await screen.findByRole('button',{name:'加载账号（重启网关）'}));
+ await waitFor(()=>expect(api.listModels).toHaveBeenCalledWith(cn.id));
+ expect(api.listModels).not.toHaveBeenCalledWith(global.id);
+});
+
 it('授权中心已收录的WorkBuddy账号直接显示，尚无SDK授权时不绑定网关', async () => {
  const other={...cn,id:'cb-cn-'+'2'.repeat(32),userId:'other-user',userName:'另一个WorkBuddy账号',source:'workbuddy',regionVerified:false,sdkReady:false};
  api.listAccounts.mockResolvedValue([cn,other,global]);

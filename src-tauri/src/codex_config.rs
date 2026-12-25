@@ -3050,6 +3050,12 @@ fn apply_codex_per_model_tiers(
         }
         if let Some(mode) = &spec.tool_mode {
             obj.insert("tool_mode".into(), json!(mode));
+        } else if ["codebuddy-cn-", "codebuddy-global-"]
+            .iter()
+            .filter_map(|prefix| spec.model.strip_prefix(*prefix))
+            .any(|id| id.len() == 32 && id.bytes().all(|byte| byte.is_ascii_hexdigit()))
+        {
+            obj.insert("tool_mode".into(), json!("code_mode_only"));
         }
     }
 }
@@ -3670,6 +3676,7 @@ pub(crate) fn plan_codex_stack_catalog(
     };
     let native_rows = if third_party_route { 0 } else { entries.len() };
     for member in stack {
+        let configured_models = member.row.settings["modelCatalog"]["models"].as_array();
         for mut entry in codex_stack_third_party_rows(&member.row)? {
             let Some(obj) = entry.as_object_mut() else {
                 continue;
@@ -3682,6 +3689,9 @@ pub(crate) fn plan_codex_stack_catalog(
                 .and_then(Value::as_str)
                 .map(str::to_string)
                 .unwrap_or_else(|| model.clone());
+            let multiplier = configured_models
+                .and_then(|rows| rows.iter().find(|row| row["model"].as_str().map(str::trim) == Some(model.as_str())))
+                .and_then(|row| row["subscriptionMultiplier"].as_f64());
             obj.insert(
                 "slug".to_string(),
                 json!(crate::mode::stack::encode(
@@ -3693,9 +3703,11 @@ pub(crate) fn plan_codex_stack_catalog(
             );
             obj.insert(
                 "display_name".to_string(),
-                json!(crate::mode::stack::display_name(
+                json!(crate::mode::stack::codex_sdk_display_name(
                     &display,
-                    member.provider_name
+                    member.provider_name,
+                    &model,
+                    multiplier,
                 )),
             );
             let window = obj

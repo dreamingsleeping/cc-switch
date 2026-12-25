@@ -91,6 +91,8 @@ export const mapCodexCatalogModelForForm = (item: any): CodexCatalogModel => {
           ? item.context_window
           : "",
     ...(typeof item?.fast === "boolean" ? { fast: item.fast } : {}),
+    ...(typeof item?.subscriptionMultiplier === "number" && Number.isFinite(item.subscriptionMultiplier)
+      && item.subscriptionMultiplier >= 0 ? { subscriptionMultiplier: item.subscriptionMultiplier } : {}),
     ...(typeof item?.lite === "boolean" ? { lite: item.lite } : {}),
     ...(toolMode === "direct" || toolMode === "code_mode_only"
       ? { toolMode }

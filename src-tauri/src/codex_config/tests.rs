@@ -3044,7 +3044,9 @@ fn per_model_tool_mode_overrides_native_rows_and_round_trips() {
                 { "model": "gpt-6-sol", "toolMode": "direct" },
                 { "model": "gemini-3-flash" },
                 { "model": "gpt-6-sol-high" },
-                { "model": "unknown-mode", "toolMode": "code_mode" }
+                { "model": "unknown-mode", "toolMode": "code_mode" },
+                { "model": format!("codebuddy-cn-{}", "a".repeat(32)) },
+                { "model": format!("codebuddy-global-{}", "b".repeat(32)), "toolMode": "direct" }
             ]),
             "",
             CodexCatalogToolProfile::NativeResponses,
@@ -3052,6 +3054,8 @@ fn per_model_tool_mode_overrides_native_rows_and_round_trips() {
         assert_eq!(models[0]["tool_mode"], "code_mode_only");
         assert_eq!(models[1]["tool_mode"], "direct");
         assert_eq!(models[3]["tool_mode"], "code_mode_only");
+        assert_eq!(models[5]["tool_mode"], "code_mode_only");
+        assert_eq!(models[6]["tool_mode"], "direct");
         for index in [2, 4] {
             assert!(models[index].get("tool_mode").is_none());
         }
@@ -3064,6 +3068,8 @@ fn per_model_tool_mode_overrides_native_rows_and_round_trips() {
                 .unwrap();
         assert_eq!(restored["models"][0]["toolMode"], "code_mode_only");
         assert_eq!(restored["models"][1]["toolMode"], "direct");
+        assert!(restored["models"][5].get("toolMode").is_none());
+        assert_eq!(restored["models"][6]["toolMode"], "direct");
         for index in [2, 3, 4] {
             assert!(restored["models"][index].get("toolMode").is_none());
         }
