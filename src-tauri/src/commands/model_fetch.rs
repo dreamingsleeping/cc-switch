@@ -199,10 +199,11 @@ pub async fn fetch_models_for_config(
     api_format: Option<String>,
     request_headers: Option<BTreeMap<String, String>>,
     include_non_chat_models: Option<bool>,
+    start_managed_gateway: Option<bool>,
 ) -> Result<Vec<FetchedModel>, String> {
     // SDK 目录依赖本机网关。启动返回只代表子进程已创建，须等目录初始化完成。
     let target = models_url.as_deref().unwrap_or(&base_url);
-    if is_managed_sdk_catalog(target) {
+    if start_managed_gateway.unwrap_or(true) && is_managed_sdk_catalog(target) {
         gateway.ensure_ready().await?;
     }
     // 与转发 / 检测路径共用 parse_custom_user_agent：非法 UA 静默忽略（不阻断取模型）。

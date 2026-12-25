@@ -35,6 +35,8 @@ export interface FetchedModel {
 export interface ModelFetchOptions {
   apiFormat?: string;
   requestHeaders?: Record<string, string>;
+  /** Read the current SDK catalog without starting the local gateway. */
+  startManagedGateway?: boolean;
   /** 保留中转标成图片 / 视频 / 向量的模型（默认滤掉，见 #10026）。 */
   includeNonChatModels?: boolean;
 }
@@ -138,6 +140,7 @@ export async function fetchModelsForConfig(
     apiFormat: options?.apiFormat,
     requestHeaders: options?.requestHeaders,
     includeNonChatModels: options?.includeNonChatModels,
+    ...(options?.startManagedGateway === false ? { startManagedGateway: false } : {}),
   });
 }
 

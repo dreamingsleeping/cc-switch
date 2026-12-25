@@ -3,6 +3,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
   cleanup,
 } from "@testing-library/react";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
@@ -22,6 +23,9 @@ vi.mock("@/lib/toast", () => ({
 }));
 vi.mock("@/hooks/useModelMetadataFill", () => ({
   useModelMetadataFill: () => () => {},
+}));
+vi.mock("@/components/providers/forms/CodeBuddySdkAuthSection", () => ({
+  CodeBuddySdkAuthSection: () => null,
 }));
 afterEach(cleanup);
 beforeEach(() => {
@@ -145,4 +149,64 @@ it("shows the backend partial-save reason without changing the old binding or re
   );
   expect(props.onBaseUrlChange).not.toHaveBeenCalled();
   expect(calls.invoke).not.toHaveBeenCalledWith("restart_qoder_gateway");
+});
+
+it.each(["qoder", "workbuddy"] as const)("shows %s rates beside configured model names without starting the gateway", async (family) => {
+  const region = family === "qoder" ? "cn" : "global";
+  const account = `${family === "workbuddy" ? "cb-" : ""}${region}-${"a".repeat(32)}`;
+  const { codexBaseUrl } = propsFor(account);
+  const modelPrefix = family === "qoder" ? "qoder-cn" : "codebuddy-global";
+  const models = [
+    { model: `${modelPrefix}-paid`, displayName: "Custom model name" },
+    { model: `${modelPrefix}-free`, displayName: "Zero model" },
+    { model: `${modelPrefix}-unknown`, displayName: "Unknown model" },
+  ];
+  const onCatalogModelsChange = vi.fn();
+  calls.invoke.mockImplementation(async (command: string) => {
+    if (command !== "fetch_models_for_config") throw new Error(command);
+    return [
+      { id: models[0].model, displayName: "Remote name", qoderCatalogMetadata: { multiplier: 1.25 } },
+      { id: models[1].model, qoderCatalogMetadata: { multiplier: 0 } },
+      { id: models[2].model },
+    ];
+  });
+  render(
+    <Shell>
+      <CodexFormFields
+        {...propsFor(account)} variant="stack" catalogModels={models}
+        onCatalogModelsChange={onCatalogModelsChange}
+        isCodeBuddySdkPreset={family === "workbuddy"}
+        selectedCodeBuddySdkAccountId={family === "workbuddy" ? account : null}
+      />
+    </Shell>,
+  );
+  await screen.findByText("1.25×");
+  expect(within(screen.getByDisplayValue("Custom model name").parentElement!).getByText("1.25×")).toBeInTheDocument();
+  expect(within(screen.getByDisplayValue("Zero model").parentElement!).getByText("0.00×")).toBeInTheDocument();
+  expect(within(screen.getByDisplayValue("Unknown model").parentElement!).queryByText(/×/)).not.toBeInTheDocument();
+  expect(calls.invoke).toHaveBeenCalledTimes(1);
+  expect(calls.invoke).toHaveBeenCalledWith("fetch_models_for_config", expect.objectContaining({
+    baseUrl: codexBaseUrl, modelsUrl: `${codexBaseUrl}/models`, startManagedGateway: false,
+  }));
+  expect(onCatalogModelsChange).not.toHaveBeenCalled();
+});
+
+it("does not show a previous WorkBuddy account's rate after changing accounts", async () => {
+  const first = `cb-global-${"a".repeat(32)}`;
+  const second = `cb-global-${"b".repeat(32)}`;
+  const catalogModels = [{ model: "codebuddy-global-same-id", displayName: "Shared model" }];
+  calls.invoke.mockImplementation(async (_command: string, args: { baseUrl: string }) => [
+    { id: catalogModels[0].model, qoderCatalogMetadata: { multiplier: args.baseUrl.includes(first) ? 1.25 : 0.75 } },
+  ]);
+  const form = (account: string) => (
+    <Shell>
+      <CodexFormFields {...propsFor(account)} variant="stack" catalogModels={catalogModels}
+        onCatalogModelsChange={vi.fn()} isCodeBuddySdkPreset selectedCodeBuddySdkAccountId={account} />
+    </Shell>
+  );
+  const { rerender } = render(form(first));
+  await screen.findByText("1.25×");
+  rerender(form(second));
+  expect(screen.queryByText("1.25×")).not.toBeInTheDocument();
+  await screen.findByText("0.75×");
 });

@@ -6045,8 +6045,8 @@
     "global": "国际版 WorkBuddy AI"
   },
   "run7Edition": {
-    "title": "CC Switch (润趣特别版 · run7.cc)",
-    "subtitle": "(润趣特别版 · run7.cc)",
+    "title": "CC Switch (润趣特别版)",
+    "subtitle": "(润趣特别版)",
     "baseline": "{{version}}r{{revision}}"
   },
   "codebuddySdk": {

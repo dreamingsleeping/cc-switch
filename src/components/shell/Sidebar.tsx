@@ -155,10 +155,10 @@ function SidebarTopBar({
           />
           <span
             className="pointer-events-none me-auto flex min-w-0 flex-col leading-tight text-strong font-semibold text-fg-1"
-            title={t("run7Edition.title", { defaultValue: "CC Switch (润趣特别版 · run7.cc)" })}
+            title={t("run7Edition.title", { defaultValue: "CC Switch (润趣特别版)" })}
           >
             <span>CC Switch</span>
-            <span className="text-[11px] font-normal text-fg-2">{t("run7Edition.subtitle", { defaultValue: "(润趣特别版 · run7.cc)" })}</span>
+            <span className="text-[11px] font-normal text-fg-2">{t("run7Edition.subtitle", { defaultValue: "(润趣特别版)" })}</span>
           </span>
           {toggleButton}
         </div>
@@ -204,10 +204,10 @@ function SidebarTopBar({
           />
           <span
             className="flex min-w-0 flex-col leading-tight text-strong font-semibold text-fg-1"
-            title={t("run7Edition.title", { defaultValue: "CC Switch (润趣特别版 · run7.cc)" })}
+            title={t("run7Edition.title", { defaultValue: "CC Switch (润趣特别版)" })}
           >
             <span>CC Switch</span>
-            <span className="text-[11px] font-normal text-fg-2">{t("run7Edition.subtitle", { defaultValue: "(润趣特别版 · run7.cc)" })}</span>
+            <span className="text-[11px] font-normal text-fg-2">{t("run7Edition.subtitle", { defaultValue: "(润趣特别版)" })}</span>
           </span>
         </span>
       )}

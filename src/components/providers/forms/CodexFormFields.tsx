@@ -540,6 +540,20 @@ export function CodexFormFields({
 }: CodexFormFieldsProps) {
   const { t } = useTranslation();
 
+  const qoderRoute = /^http:\/\/127\.0\.0\.1:8090(?:\/accounts\/(cn-a|cn-b|global-a|(?:cn|global)-[0-9a-f]{32}))?\/v1$/.exec(codexBaseUrl.trim());
+  const codeBuddyRoute = /^http:\/\/127\.0\.0\.1:8090\/accounts\/cb-(?:cn|global)(?:-[0-9a-f]{32})?\/v1$/.exec(codexBaseUrl.trim());
+  const qoderLocalUrl = qoderRoute?.[0] ?? codeBuddyRoute?.[0];
+  const selectedCodeBuddyUrl = selectedCodeBuddySdkAccountId
+    ? `http://127.0.0.1:8090/accounts/${selectedCodeBuddySdkAccountId}/v1`
+    : undefined;
+  const subscriptionCatalogUrl = isCodeBuddySdkPreset
+    ? (codeBuddyRoute?.[0] === selectedCodeBuddyUrl ? selectedCodeBuddyUrl : undefined)
+    : qoderLocalUrl;
+  const [subscriptionCatalog, setSubscriptionCatalog] = useState<{
+    endpoint: string;
+    models: FetchedModel[];
+  }>();
+  const subscriptionFetchSequence = useRef(0);
   const [fetchedModels, setFetchedModels] = useState<FetchedModel[]>([]);
   const [isFetchingModels, setIsFetchingModels] = useState(false);
   // 拉取请求序号：请求身份（Base URL / 完整地址开关 / API Key / 自定义 UA /
@@ -652,6 +666,40 @@ export function CodexFormFields({
   const [catalogRows, setCatalogRows] = useState<CodexCatalogRow[]>(() =>
     orderCatalogModels(catalogModels).map((m) => createCatalogRow(m)),
   );
+  const hasConfiguredModels = catalogRows.some((row) => row.model.trim());
+  useEffect(() => {
+    if (!subscriptionCatalogUrl || !codexApiKey || !hasConfiguredModels) return;
+    let cancelled = false;
+    const seq = ++subscriptionFetchSequence.current;
+    void fetchModelsForConfig(
+      subscriptionCatalogUrl, codexApiKey, false, `${subscriptionCatalogUrl}/models`, undefined,
+      { startManagedGateway: false },
+    )
+      .then((models) => {
+        if (!cancelled && seq === subscriptionFetchSequence.current) {
+          setSubscriptionCatalog({ endpoint: subscriptionCatalogUrl, models });
+        }
+      })
+      .catch(() => {
+        // A stopped gateway or unavailable catalog has no multiplier to display.
+      });
+    return () => { cancelled = true; };
+  }, [subscriptionCatalogUrl, codexApiKey, hasConfiguredModels]);
+  const multiplierByModel = new Map(
+    subscriptionCatalog?.endpoint === subscriptionCatalogUrl
+      ? subscriptionCatalog?.models.flatMap((model) => {
+          const multiplier = model.qoderCatalogMetadata?.multiplier;
+          return typeof multiplier === "number" && Number.isFinite(multiplier) && multiplier >= 0
+            ? [[model.id, multiplier] as const] : [];
+        })
+      : undefined,
+  );
+  const renderCatalogMultiplier = (modelId: string) => {
+    const multiplier = multiplierByModel.get(modelId.trim());
+    return multiplier !== undefined ? (
+      <span className="shrink-0 text-caption tabular-nums text-fg-2">{multiplier.toFixed(2)}×</span>
+    ) : null;
+  };
 
   // 记录上次发送给父组件的数据，避免重复触发
   const lastSentModelsRef = useRef<CodexCatalogModel[]>(
@@ -727,8 +775,12 @@ export function CodexFormFields({
 
   const receiveFetchedModels = useCallback((models: FetchedModel[]) => {
     setFetchedModels(models);
+    if (subscriptionCatalogUrl) {
+      subscriptionFetchSequence.current += 1;
+      setSubscriptionCatalog({ endpoint: subscriptionCatalogUrl, models });
+    }
     return models.length;
-  }, []);
+  }, [subscriptionCatalogUrl]);
 
   const runModelFetch = useCallback(
     <T,>(
@@ -1769,23 +1821,24 @@ export function CodexFormFields({
                 canDrag={catalogRows.length > 1}
               >
                 <div className="grid grid-cols-1 gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_140px_minmax(0,1fr)_36px]">
-                  <Input
-                    value={row.displayName ?? ""}
-                    onChange={(event) =>
-                      handleUpdateCatalogRow(index, {
-                        displayName: event.target.value,
-                      })
-                    }
-                    placeholder={t(
-                      "codexConfig.catalogDisplayNamePlaceholder",
-                      {
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    <Input
+                      className={cn("min-w-0", multiplierByModel.has(row.model.trim())
+                        ? "w-auto max-w-full [field-sizing:content]"
+                        : "flex-1")}
+                      value={row.displayName ?? ""}
+                      onChange={(event) =>
+                        handleUpdateCatalogRow(index, { displayName: event.target.value })
+                      }
+                      placeholder={t("codexConfig.catalogDisplayNamePlaceholder", {
                         defaultValue: "例如: DeepSeek V4.1 Flash",
-                      },
-                    )}
-                    aria-label={t("codexConfig.catalogColumnDisplay", {
-                      defaultValue: "菜单显示名",
-                    })}
-                  />
+                      })}
+                      aria-label={t("codexConfig.catalogColumnDisplay", {
+                        defaultValue: "菜单显示名",
+                      })}
+                    />
+                    {renderCatalogMultiplier(row.model)}
+                  </div>
                   <div className="flex gap-1">
                     <Input
                       value={row.model}
@@ -1905,9 +1958,6 @@ export function CodexFormFields({
     </>
   );
 
-  const qoderRoute = /^http:\/\/127\.0\.0\.1:8090(?:\/accounts\/(cn-a|cn-b|global-a|(?:cn|global)-[0-9a-f]{32}))?\/v1$/.exec(codexBaseUrl.trim());
-  const codeBuddyRoute = /^http:\/\/127\.0\.0\.1:8090\/accounts\/cb-(?:cn|global)(?:-[0-9a-f]{32})?\/v1$/.exec(codexBaseUrl.trim());
-  const qoderLocalUrl = qoderRoute?.[0] ?? codeBuddyRoute?.[0];
   const [updatingQoderConnection, setUpdatingQoderConnection] = useState(false);
   const qoderConnection = useRef({ codexBaseUrl, codexApiKey, onApiKeyChange, onBaseUrlChange });
   useEffect(() => {

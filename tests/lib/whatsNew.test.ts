@@ -87,7 +87,8 @@ describe("language and links", () => {
     );
     expect(changelogUrl("zh", "4.0.82")).toBe("https://github.com/dreamingsleeping/cc-switch/releases/tag/runqu-v4.0.82");
     expect(changelogUrl("zh", "4.0.83")).toBe("https://github.com/dreamingsleeping/cc-switch/releases/tag/run7.cc-v4.0.61r2");
-    expect(changelogUrl("zh", "4.0.84")).toBe("https://github.com/dreamingsleeping/cc-switch/releases/latest");
+    expect(changelogUrl("zh", "4.0.84")).toBe("https://github.com/dreamingsleeping/cc-switch/releases/tag/run7.cc-v4.0.61r3");
+    expect(changelogUrl("zh", "4.0.85")).toBe("https://github.com/dreamingsleeping/cc-switch/releases/latest");
     expect(changelogUrl("en", "4.0.76")).toBe("https://github.com/dreamingsleeping/cc-switch/releases/tag/runqu-login-v4.0.76");
     expect(changelogUrl("en", "4.0.59")).toBe("https://ccswitch.io/en/changelog/4.0.59");
   });

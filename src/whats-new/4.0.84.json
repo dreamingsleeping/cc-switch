@@ -1,0 +1,27 @@
+{
+  "version": "4.0.84",
+  "releaseTag": "run7.cc-v4.0.61r3",
+  "items": [
+    {
+      "type": "fix",
+      "zh": "CodeBuddy 遇到大型工具目录时，保留 Codex 工具发现和代码执行入口，可按需找回工具。",
+      "zh-TW": "CodeBuddy 遇到大型工具目錄時保留 Codex 的工具探索和程式碼執行入口，可按需找回工具。",
+      "en": "Large CodeBuddy tool catalogs keep Codex tool discovery and code execution available, so tools can be retrieved as needed.",
+      "ja": "CodeBuddy のツール一覧が大きい場合も、Codex の検索とコード実行から必要なツールを利用できます。"
+    },
+    {
+      "type": "improve",
+      "zh": "编辑 Qoder 或 WorkBuddy 供应商时，已选模型的名称旁显示官方倍率。",
+      "zh-TW": "編輯 Qoder 或 WorkBuddy 供應商時，已選模型的名稱旁顯示官方倍率。",
+      "en": "The Qoder and WorkBuddy provider editors show official multipliers beside configured model names.",
+      "ja": "Qoder と WorkBuddy のプロバイダー編集画面で、設定済みモデル名の横に公式倍率が表示されます。"
+    },
+    {
+      "type": "improve",
+      "zh": "侧栏左上角只保留特别版标识。",
+      "zh-TW": "側欄左上角只保留特別版標識。",
+      "en": "The top of the sidebar shows the edition label without the domain name.",
+      "ja": "サイドバー上部の特別版表示からドメイン名を削除しました。"
+    }
+  ]
+}
