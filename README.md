@@ -1,4 +1,4 @@
-<h2>CC Switch(润趣特别版)v4.0.61r5</h2>
+<h2>CC Switch(润趣特别版)v4.0.61r6</h2>
 
 **维护者：[dreamingsleeping](https://github.com/dreamingsleeping) · 公司：南京润趣网络科技有限公司 · 品牌：[run7.cc](https://run7.cc)**
 

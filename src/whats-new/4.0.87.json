@@ -1,0 +1,13 @@
+{
+  "version": "4.0.87",
+  "releaseTag": "run7.cc-v4.0.61r6",
+  "items": [
+    {
+      "type": "fix",
+      "zh": "CodeBuddy 新请求日志显示 SDK 确认的模型 ID 及已上报的用量。若 Codex 重试受限回合，保留首次限流提示。",
+      "zh-TW": "CodeBuddy 新請求日誌顯示 SDK 確認的模型 ID 及已上報的用量。若 Codex 重試受限回合，保留首次限流提示。",
+      "en": "New CodeBuddy request logs use the SDK-confirmed model ID and available usage. A repeated rate-limited turn keeps the original failure reason.",
+      "ja": "新しい CodeBuddy リクエストログに確認済みのモデル ID と利用量を記録し、再試行時にも最初のレート制限理由を表示します。"
+    }
+  ]
+}
